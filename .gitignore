@@ -1,0 +1,31 @@
+# Local and server-side secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*
+*.p12
+
+# User data, database exports and runtime files
+*.sql
+*.sqlite
+*.sqlite3
+*.db
+*.bak
+*.backup
+*.log
+*.zip
+*.tar
+*.tar.gz
+backups/
+logs/
+tmp/
+cache/
+uploads/
+
+# Tooling
+.DS_Store
+Thumbs.db
+node_modules/
+vendor/bin/.phpunit
