@@ -9,10 +9,10 @@ const browser = await chromium.launch({ headless: true });
 let pass = false;
 try {
   const context = await browser.newContext({
-    viewport: {width:390,height:844}, isMobile:true, hasTouch:true
+    viewport: {width:390,height:844}, isMobile:true, hasTouch:true, serviceWorkers:'block'
   });
   const page = await context.newPage();
-  // Simulate a production-stamped page. Test data is never sent to the live domain.
+  // Isolate UI tests from the real service worker: response rewriting works only for page requests.\n  // Production service worker behavior is checked by independent network/PWA tests.\n  // Simulate a production-stamped page. Test data is never sent to the live domain.
   await page.route(base, async route => {
     const response = await route.fetch();
     const html = (await response.text()).replace(
@@ -68,6 +68,7 @@ try {
   // A new version must not interrupt an active round; defer until a safe screen.
   currentBuild=OLD;
   liveBuild=NEW;
+  await page.evaluate(() => sessionStorage.removeItem('quiz-update-dismissed'));
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#screen-menu.active').waitFor({timeout:15000});
   await page.evaluate(() => {
