@@ -168,3 +168,22 @@ jobs:
             ./assets "$FTP_SERVER_DIR/assets"
           bye
           LFTP
+
+      - name: Verify optimized live logo and index page
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 2 --retry-delay 1 \
+            --max-time 25 "https://game.dagstudio.ru/assets/images/main-logo.webp" \
+            -o "$RUNNER_TEMP/public-logo.webp"
+          python3 - "$RUNNER_TEMP/public-logo.webp" <<'PY'
+          from pathlib import Path
+          import sys
+          blob=Path(sys.argv[1]).read_bytes()
+          assert 50 < len(blob) < 350000, f'Unexpected compressed logo size: {len(blob)}'
+          assert blob[:4] == b'RIFF' and blob[8:12] == b'WEBP', 'Wrong logo format'
+          print('PASS live WebP logo size:',len(blob),'bytes')
+          PY
+          curl --fail --silent --show-error --retry 2 --max-time 25 \
+            "https://game.dagstudio.ru/" | grep -q 'main-logo.webp'
+          echo "PASS live homepage references the optimized logo."
