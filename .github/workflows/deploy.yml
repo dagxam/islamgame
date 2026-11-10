@@ -52,6 +52,7 @@ jobs:
           text=text.replace("'islamquiz-static-commit-placeholder'",f"'islamquiz-static-{build}'")
           text=re.sub(r'\./css/style\.css\?v=[^\']+', f'./css/style.css?v={build}', text)
           text=re.sub(r'\./js/app\.js\?v=[^\']+', f'./js/app.js?v={build}', text)
+          text=text.replace('bootstrap-version-placeholder',build)
           worker.write_text(text)
           Path('version.json').write_text(json.dumps({
             'build':build,

@@ -22,6 +22,21 @@ for (const [label, engine] of [['Safari WebKit',webkit],['Chromium',chromium]]) 
     }));
     if(boot.loading||!boot.menu)throw new Error('Normal startup not finished '+JSON.stringify(boot));
     console.log('PASS '+label+' normal startup reaches menu');
+    await page.addInitScript(() => {
+      localStorage.setItem('quiz_settings',JSON.stringify({
+        sound:true,music:false,theme:'dark',fullscreen:true,timeMode:60
+      }));
+      // Emulate iOS where the Fullscreen API isn't implemented.
+      try {Object.defineProperty(document.documentElement,'requestFullscreen',{value:undefined,configurable:true});}
+      catch {}
+    });
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#screen-menu.active').waitFor({timeout:15000});
+    if(errors.length)throw new Error('Fullscreen preference caused startup error: '+errors.join('; '));
+    const hidden=await page.locator('#setting-fullscreen').evaluate(node=>node.closest('.setting-row').hidden);
+    if(!hidden)throw new Error('Unsupported Fullscreen switch is exposed on Safari');
+    console.log('PASS '+label+' saved fullscreen setting never breaks Safari startup');
+
 
     // Switch the test DOM to the game without sending answers or creating players.
     await page.evaluate(()=>{
