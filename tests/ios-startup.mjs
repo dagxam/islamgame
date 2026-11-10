@@ -1,0 +1,62 @@
+import { chromium, webkit } from 'playwright';
+
+const ROOT = 'http://127.0.0.1:8765/';
+let failed = false;
+for (const [label, engine] of [['Safari WebKit',webkit],['Chromium',chromium]]) {
+  const browser=await engine.launch({headless:true});
+  try {
+    const context=await browser.newContext({
+      viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true,
+      serviceWorkers:'block'
+    });
+    const page=await context.newPage();
+    const errors=[];
+    page.on('pageerror', e=>errors.push(e.message));
+    await page.goto(ROOT,{waitUntil:'domcontentloaded'});
+    await page.locator('#screen-menu.active').waitFor({timeout:15000});
+    if(errors.length)throw new Error('Page errors: '+errors.join('; '));
+    const boot=await page.evaluate(()=>({
+      loading:document.getElementById('screen-loading').classList.contains('active'),
+      menu:document.getElementById('screen-menu').classList.contains('active'),
+      repairShown:getComputedStyle(document.getElementById('loading-recovery')).visibility
+    }));
+    if(boot.loading||!boot.menu)throw new Error('Normal startup not finished '+JSON.stringify(boot));
+    console.log('PASS '+label+' normal startup reaches menu');
+
+    // Switch the test DOM to the game without sending answers or creating players.
+    await page.evaluate(()=>{
+      const game=document.getElementById('screen-game');
+      const menu=document.getElementById('screen-menu');
+      menu.classList.remove('active');menu.classList.add('hidden');
+      game.classList.add('active');game.classList.remove('hidden');
+      document.documentElement.style.setProperty('--quiz-safe-top','74px');
+    });
+    const rect=await page.evaluate(()=>{
+      const button=document.getElementById('btn-exit-game').getBoundingClientRect();
+      return {top:button.top,bottom:button.bottom,viewport:innerHeight,pad:getComputedStyle(document.getElementById('screen-game')).paddingTop};
+    });
+    if(rect.top<70||rect.bottom>rect.viewport)
+      throw new Error(label+' top buttons overlap simulated iPhone notch: '+JSON.stringify(rect));
+    console.log('PASS '+label+' game buttons clear 74px simulated iPhone safe area');
+    await context.close();
+
+    // A VPN can interrupt an ES-module graph even while returning HTML/CSS.
+    const offline=await browser.newContext({
+      viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'
+    });
+    const broken=await offline.newPage();
+    await broken.route('**/js/menu.js',route=>route.abort('failed'));
+    await broken.goto(ROOT,{waitUntil:'domcontentloaded'});
+    await broken.locator('#loading-recovery').waitFor({state:'visible',timeout:15000});
+    if(!await broken.locator('#btn-loading-retry').isVisible())
+      throw new Error('The offline recovery retry is hidden');
+    console.log('PASS '+label+' VPN blocked module shows recovery instead of infinite spinner');
+    await broken.unroute('**/js/menu.js');
+    await broken.locator('#btn-loading-retry').click();
+    await broken.locator('#screen-menu.active').waitFor({timeout:15000});
+    console.log('PASS '+label+' retry starts game when VPN connection returns');
+    await offline.close();
+  }catch(error){failed=true;console.error('FAIL '+label+':',error);}
+  finally{await browser.close();}
+}
+if(failed)process.exitCode=1;

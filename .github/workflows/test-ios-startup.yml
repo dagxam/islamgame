@@ -1,0 +1,39 @@
+name: iPhone startup & safe-area regression
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'js/bootstrap.js'
+      - 'js/app.js'
+      - 'css/style.css'
+      - 'service-worker.js'
+      - 'tests/ios-startup.mjs'
+      - '.github/workflows/test-ios-startup.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install WebKit and Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps webkit chromium
+      - name: Start isolated PHP game server
+        run: |
+          php -S 127.0.0.1:8765 -t . > /tmp/islamquiz-ios-test.log 2>&1 &
+      - name: Test Safari-style viewport, VPN module failure and recovery
+        run: node tests/ios-startup.mjs
+      - name: Show PHP server errors if test fails
+        if: failure()
+        run: tail -n 45 /tmp/islamquiz-ios-test.log
