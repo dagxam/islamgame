@@ -1,31 +1,18 @@
-# Local and server-side secrets
+# Live runtime state, sessions, rankings, backups and admin credentials
+/data/private/*
+!/data/private/.htaccess
+/data/leaderboard.json.bak
+/data/custom_questions.json
+
+# Confidential files, exports and logs
 .env
 .env.*
-!.env.example
-*.pem
-*.key
-id_rsa*
-*.p12
-
-# User data, database exports and runtime files
 *.sql
 *.sqlite
-*.sqlite3
 *.db
-*.bak
-*.backup
 *.log
+*.bak
 *.zip
-*.tar
 *.tar.gz
-backups/
-logs/
-tmp/
-cache/
-uploads/
-
-# Tooling
 .DS_Store
-Thumbs.db
 node_modules/
-vendor/bin/.phpunit

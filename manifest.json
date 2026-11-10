@@ -1,0 +1,25 @@
+{
+  "name": "Вопросы про Ислам",
+  "short_name": "Ислам Квиз",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#00071c",
+  "theme_color": "#00071c",
+  "icons": [
+    {
+      "src": "assets/images/favicon.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/images/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/images/apple-touch-icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

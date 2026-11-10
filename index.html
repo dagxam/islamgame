@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Вопросы про Ислам</title>
+    
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32x32.png">
+
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Ислам Квиз">
+    <meta name="theme-color" content="#070b0a">
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Принудительно сбрасываем кэш стилей (v=999) -->
+    <link rel="stylesheet" href="css/style.css?v=1000">
+</head>
+<body>
+    <div id="notification-container"></div>
+
+    <section id="screen-loading" class="screen active">
+        <div class="loader"></div>
+        <h2 style="color: var(--copper-light);">Загрузка...</h2>
+    </section>
+
+    <!-- Главное меню -->
+    <section id="screen-menu" class="screen hidden">
+        <div class="container">
+            <div class="logo-container">
+                <img src="assets/images/main-logo.png" alt="Вопросы про Ислам" class="main-logo-img">
+            </div>
+            <div class="menu-buttons">
+                <button id="btn-play" class="btn primary">▶ Играть</button>
+                <button id="btn-settings" class="btn">⚙ Настройки</button>
+                <button id="btn-leaderboard" class="btn">🏆 Зал Славы</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Регистрация -->
+    <section id="screen-register" class="screen hidden">
+        <div class="container window">
+            <h2>Добро пожаловать</h2>
+            <p style="margin-bottom: 15px; color: var(--text-color);">Выберите аватар и введите имя:</p>
+            <div class="avatar-grid" id="register-avatars">
+                <div class="avatar-item selected" data-avatar="🌙">🌙</div>
+                <div class="avatar-item" data-avatar="🕌">🕌</div>
+                <div class="avatar-item" data-avatar="🕋">🕋</div>
+                <div class="avatar-item" data-avatar="📖">📖</div>
+                <div class="avatar-item" data-avatar="📿">📿</div>
+                <div class="avatar-item" data-avatar="🌟">🌟</div>
+            </div>
+            <input type="text" id="input-name" placeholder="Ваше имя..." maxlength="15">
+            <button id="btn-save-name" class="btn primary">Продолжить</button>
+            <button class="btn btn-back">Назад</button>
+        </div>
+    </section>
+
+    <!-- Настройки -->
+    <section id="screen-settings" class="screen hidden">
+        <div class="container window" style="max-height: 95vh; overflow-y: auto;">
+            <h2>⚙ Настройки</h2>
+            
+            <div class="settings-block">
+                <h3>Ваш профиль</h3>
+                <div class="avatar-grid" id="settings-avatars"></div>
+                <div style="display: flex; gap: 15px; margin-top: 15px;">
+                    <input type="text" id="input-change-name" placeholder="Новое имя..." maxlength="15" style="margin: 0;">
+                    <button id="btn-change-name" class="btn primary" style="margin: 0; padding: 10px 20px; width: auto;">Изменить</button>
+                </div>
+            </div>
+
+            <div class="settings-block">
+                <h3>Время игры</h3>
+                <div class="tabs-container" id="settings-time-tabs">
+                    <button class="tab-btn time-set-btn active" data-time="60">1 мин</button>
+                    <button class="tab-btn time-set-btn" data-time="120">2 мин</button>
+                    <button class="tab-btn time-set-btn" data-time="180">3 мин</button>
+                </div>
+            </div>
+
+            <div class="settings-block">
+                <div class="setting-row">
+                    <span>Звуки</span>
+                    <label class="toggle-switch"><input type="checkbox" id="setting-sound"><span class="slider"></span></label>
+                </div>
+                <div class="setting-row">
+                    <span>Музыка</span>
+                    <label class="toggle-switch"><input type="checkbox" id="setting-music"><span class="slider"></span></label>
+                </div>
+                <div class="setting-row">
+                    <span>Светлая тема</span>
+                    <label class="toggle-switch"><input type="checkbox" id="setting-theme"><span class="slider"></span></label>
+                </div>
+                <div class="setting-row">
+                    <span>Полный экран</span>
+                    <label class="toggle-switch"><input type="checkbox" id="setting-fullscreen"><span class="slider"></span></label>
+                </div>
+            </div>
+
+            <div class="settings-block" id="install-app-block" style="display: none;">
+                <h3>Скачать игру</h3>
+                <button id="btn-install-app" class="btn primary" style="margin: 0; background: var(--correct); border-color: #2ecc71;">📱 Установить приложение</button>
+            </div>
+
+            <button class="btn btn-back primary" style="margin-top: 20px;">В главное меню</button>
+        </div>
+    </section>
+
+    <!-- Игровой экран -->
+    <section id="screen-game" class="screen hidden">
+        <div class="game-header" style="background: transparent; border: none; box-shadow: none; padding: 0 10px;">
+            <button id="btn-exit-game" class="btn-exit">✖ Выход</button>
+            <button id="btn-skip-question" class="btn-skip">⏭ Пропустить</button>
+        </div>
+        
+        <div class="game-header" style="margin-top: 10px;">
+            <div class="stat">Вопрос: <span id="ui-question-num">1</span></div>
+            <div class="stat">Счет: <span id="ui-score" style="color: var(--copper-light);">🌙 0</span></div>
+            <div class="timer-box">Время: ⏳ <span id="ui-timer" style="color: #e74c3c; font-weight: bold;">60</span></div>
+        </div>
+
+        <div class="progress-bar"><div id="ui-progress"></div></div>
+        
+        <div class="question-container">
+            <h2 id="ui-question-text">Текст вопроса</h2>
+            <div class="answers-grid" id="ui-answers"></div>
+        </div>
+    </section>
+
+    <!-- Результат -->
+    <section id="screen-result" class="screen hidden">
+        <div class="container window">
+            <h2>Время вышло!</h2>
+            <h3 id="res-name" style="color: var(--copper-light); margin-bottom: 15px;">Игрок</h3>
+            <div class="results-stats" style="font-size: 1.2rem; line-height: 1.8;">
+                <p>Правильных: <span id="res-correct" style="color: #2ecc71; font-weight: bold;">0</span></p>
+                <p>Неправильных: <span id="res-wrong" style="color: #e74c3c; font-weight: bold;">0</span></p>
+                <p class="total-score" style="margin-top: 15px;">Итоговый счет: <span id="res-score" style="color: var(--copper-light); font-weight: bold; font-size: 1.5rem;">🌙 0</span></p>
+                <p style="font-size: 1rem; color: #aaa; margin-top: 5px;">Лучший результат (<span id="res-time-mode">1 мин</span>): <span id="res-best" style="color: var(--copper-light);">🌙 0</span></p>
+            </div>
+            <div class="menu-buttons" style="margin-top: 25px;">
+                <button id="btn-play-again" class="btn primary">Играть снова</button>
+                <button class="btn btn-back">Главное меню</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Зал Славы -->
+    <section id="screen-leaderboard" class="screen hidden">
+        <div class="container window" style="padding: 20px 10px;">
+            <h2>🏆 Зал Славы</h2>
+            
+            <div class="tabs-container" id="leaderboard-tabs" style="margin-bottom: 15px;">
+                <button class="tab-btn active" data-tab="60">1 мин</button>
+                <button class="tab-btn" data-tab="120">2 мин</button>
+                <button class="tab-btn" data-tab="180">3 мин</button>
+            </div>
+
+            <div class="table-container" style="border: 1px solid var(--copper); border-radius: 10px; overflow: hidden; background: rgba(0,0,0,0.4);">
+                <table id="leaderboard-table" style="width: 100%; border-collapse: collapse;">
+                    <thead style="background: var(--btn-bg);">
+                        <tr>
+                            <th style="padding: 10px; color: var(--copper-light); text-align: center;">Место</th>
+                            <th style="padding: 10px; color: var(--copper-light); text-align: left;">Игрок</th>
+                            <th style="padding: 10px; color: var(--copper-light); text-align: center;">Счет</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <button class="btn btn-back primary" style="margin-top: 20px;">Назад</button>
+        </div>
+    </section>
+
+    <audio id="sfx-correct" src="assets/sounds/correct.mp3" preload="auto"></audio>
+    <audio id="sfx-wrong" src="assets/sounds/wrong.mp3" preload="auto"></audio>
+    <audio id="sfx-gameover" src="assets/sounds/gameover.mp3" preload="auto"></audio>
+    <audio id="sfx-bg" src="assets/sounds/bg.mp3" loop preload="auto"></audio>
+
+    <!-- Принудительно сбрасываем кэш JS (v=999) -->
+    <script type="module" src="js/app.js?v=1000"></script>
+</body>
+</html>
