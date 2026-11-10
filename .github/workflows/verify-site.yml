@@ -44,3 +44,18 @@ jobs:
             exit 1
           fi
           echo "Public question file check passed (HTTP ${code})."
+      - name: Confirm administrator login is initialized (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          status=$(curl -sS --max-time 25 -o /tmp/admin-login.html -w '%{http_code}' \
+            https://game.dagstudio.ru/admin/reset.php)
+          if [[ "$status" != "200" ]]; then
+            echo "::error::Admin login returned HTTP ${status}; expected 200."
+            exit 1
+          fi
+          if ! grep -q 'id="password"' /tmp/admin-login.html; then
+            echo "::error::Administrator login form not found."
+            exit 1
+          fi
+          echo "Administrator login form is active. No password was submitted."
