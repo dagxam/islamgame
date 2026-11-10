@@ -42,10 +42,6 @@ jobs:
             fi
           done
 
-          if [[ "$FTP_SERVER_DIR" == "/" || "$FTP_SERVER_DIR" == "." || "$FTP_SERVER_DIR" == "./" ]]; then
-            echo "::error::FTP_SERVER_DIR must point to the specific game.dagstudio.ru web root, not the server root."
-            exit 1
-          fi
           if [[ ! "$FTP_SERVER_DIR" =~ ^[A-Za-z0-9._/-]+$ || "$FTP_SERVER_DIR" == *".."* ]]; then
             echo "::error::FTP_SERVER_DIR contains unsupported or unsafe characters."
             exit 1
@@ -54,13 +50,36 @@ jobs:
             echo "::error::FTP_PORT must be a number."
             exit 1
           fi
-          echo "Preflight passed. Runtime ranking and private state are excluded. Deployment is additive."
+          echo "Local preflight passed. Remote game-marker verification is required before any upload."
 
       - name: Install lftp
         shell: bash
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq lftp
+
+      - name: Verify remote game directory (no writes)
+        shell: bash
+        run: |
+          set -euo pipefail
+          FTP_PORT="${FTP_PORT:-21}"
+          # A chrooted FTP account may legitimately use '/' as its game web root.
+          # Verify four existing files before permitting publication to that path.
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
+          set cmd:fail-exit yes
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set ftp:passive-mode yes
+          set ssl:verify-certificate yes
+          set net:max-retries 2
+          set net:timeout 30
+          cls -1 "$FTP_SERVER_DIR/index.html"
+          cls -1 "$FTP_SERVER_DIR/api.php"
+          cls -1 "$FTP_SERVER_DIR/js/game.js"
+          cls -1 "$FTP_SERVER_DIR/data/leaderboard.json"
+          bye
+          LFTP
+          echo "Remote game files found; verified target before upload."
 
       - name: Upload website (FTPS, no remote deletion)
         shell: bash
