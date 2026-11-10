@@ -1,0 +1,66 @@
+name: Initialize admin password (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
+      FTP_PORT: ${{ secrets.FTP_PORT }}
+      QUIZ_ADMIN_PASSWORD: ${{ secrets.QUIZ_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate required secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD FTP_SERVER_DIR QUIZ_ADMIN_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing ${name} in repository Secrets."
+              exit 1
+            fi
+          done
+          if [[ ! "$FTP_SERVER_DIR" =~ ^[A-Za-z0-9._/-]+$ || "$FTP_SERVER_DIR" == *".."* ]]; then
+            echo "::error::Unsafe target folder."
+            exit 1
+          fi
+      - name: Create password hash in temporary private location
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/admin-seed"
+          export ADMIN_CONFIG_OUTPUT="$RUNNER_TEMP/admin-seed/admin-config.php"
+          php scripts/build-admin-config.php
+      - name: Install FTP client
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp
+      - name: Upload admin config only if missing (FTP)
+        shell: bash
+        run: |
+          set -euo pipefail
+          FTP_PORT="${FTP_PORT:-21}"
+          # Password hash goes to private data directory only; FTP credentials are unencrypted.
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
+          set cmd:fail-exit yes
+          set ftp:ssl-allow no
+          set ftp:passive-mode yes
+          set net:max-retries 2
+          set net:timeout 30
+          cls -1 "$FTP_SERVER_DIR/index.html"
+          cls -1 "$FTP_SERVER_DIR/api.php"
+          mkdir -p "$FTP_SERVER_DIR/data/private"
+          mirror --reverse --only-missing --no-perms --verbose "$RUNNER_TEMP/admin-seed" "$FTP_SERVER_DIR/data/private"
+          bye
+          LFTP
+          echo "Initialization uploaded if absent. Existing admin credentials were not overwritten."
