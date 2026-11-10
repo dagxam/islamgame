@@ -27,7 +27,7 @@ for (const [label, engine] of [['Safari WebKit',webkit],['Chromium',chromium]]) 
         sound:true,music:false,theme:'dark',fullscreen:true,timeMode:60
       }));
       // Emulate iOS where the Fullscreen API isn't implemented.
-      try {Object.defineProperty(document.documentElement,'requestFullscreen',{value:undefined,configurable:true});}
+      try {Object.defineProperty(Element.prototype,'requestFullscreen',{value:undefined,configurable:true});}
       catch {}
     });
     await page.reload({waitUntil:'domcontentloaded'});
