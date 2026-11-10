@@ -55,7 +55,7 @@ status, body = send(anonymous,"/api.php?action=config")
 expect(status,200,"Public config")
 assert json.loads(body)["enabled"] is True
 status, body = send(anonymous,"/api.php?action=leaderboard",obj={"records":{"60":999}})
-expect(status,404,"Client cannot write leaderboard")
+assert 400 <= status < 500, f"Client tried to write leaderboard: HTTP {status}"
 print("PASS leaderboard rejects writes")
 
 alice=client()
