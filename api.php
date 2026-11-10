@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/server/game-config.php';
+require_once __DIR__ . '/server/anti-cheat.php';
+require_once __DIR__ . '/server/question-bank.php';
 
 // Server-authoritative quiz API. Public clients cannot submit scores or edit rankings.
 ini_set('display_errors', '0');
@@ -58,7 +60,7 @@ function withState(callable $fn): mixed {
     if (!$lock || !flock($lock, LOCK_EX)) fail(503, 'Хранилище занято');
     try {
         $path = STATE_DIR . '/state.php';
-        $state = ['players' => [], 'leaderboard' => [], 'sessions' => [], 'rate' => []];
+        $state = ['players' => [], 'leaderboard' => [], 'sessions' => [], 'rate' => [], 'bans' => [], 'violations' => [], 'reviews' => []];
         if (file_exists($path)) {
             $raw = file_get_contents($path);
             if (!is_string($raw) || !str_starts_with($raw, STATE_GUARD)) throw new RuntimeException('Повреждено хранилище');
@@ -66,6 +68,7 @@ function withState(callable $fn): mixed {
             if (!is_array($decoded) || !isset($decoded['players'], $decoded['leaderboard'], $decoded['sessions'], $decoded['rate'])) throw new RuntimeException('Некорректное состояние');
             $state = $decoded;
         }
+        quizModerationInit($state);
         $now = time();
         foreach ($state['sessions'] as $key => $sess) {
             if (($sess['expires'] ?? 0) + 600 < $now) unset($state['sessions'][$key]);
@@ -122,7 +125,8 @@ function rateCheck(array &$state, string $kind, int $limit, int $period): void {
     $state['rate'][$key] = $hits;
 }
 function questions(): array {
-    $items = require __DIR__ . '/server/questions.php';
+    try { $items = quizAllQuestions(); }
+    catch (Throwable $e) { error_log('Quiz question bank failure: '.$e->getMessage()); fail(503,'База вопросов недоступна'); }
     if (!is_array($items) || count($items) === 0) fail(503, 'База вопросов недоступна');
     return $items;
 }
@@ -151,6 +155,27 @@ function finishGame(array &$state, string $id): array {
     $mode = (string)$session['duration'];
     $score = $session['score'];
     $player = $state['players'][$pid];
+    $answersCount = (int)($session['answered'] ?? -1);
+    $correctCount = (int)($session['correct'] ?? -1);
+    $wrongCount = (int)($session['wrong'] ?? -1);
+    $integrity = is_int($score) && $answersCount >= 0 && $correctCount >= 0
+        && $wrongCount >= 0 && $answersCount === $correctCount + $wrongCount
+        && $score <= $correctCount && $score >= $correctCount - $wrongCount
+        && quizScorePlausible((int)$session['duration'], $score);
+    if (!$integrity) {
+        quizQuarantine($state,$pid,$session,'Невозможное значение счёта или нарушение целостности сессии',true);
+        unset($state['sessions'][$id]);
+        return ['finished'=>true,'underReview'=>true, 'name'=>$player['name'],
+            'score'=>0,'correct'=>0,'wrong'=>0,'bestScore'=>0,'timeMode'=>$session['duration']];
+    }
+    if (quizSuspiciousSession($session)) {
+        quizQuarantine($state,$pid,$session,'Подозрительно быстрая серия правильных ответов',false);
+        unset($state['sessions'][$id]);
+        return ['finished'=>true,'underReview'=>true, 'name'=>$player['name'],
+            'score'=>$score,'correct'=>$correctCount,'wrong'=>$wrongCount,
+            'bestScore'=>max(0,(int)($state['leaderboard'][$pid]['records'][$mode] ?? 0)),
+            'timeMode'=>$session['duration']];
+    }
     if (!isset($state['leaderboard'][$pid])) {
         $state['leaderboard'][$pid] = ['records' => [], 'games' => 0, 'lastDate' => ''];
     }
@@ -168,9 +193,15 @@ function publicLeaderboard(array $state): array {
     $output = [];
     foreach ($state['leaderboard'] as $id => $entry) {
         if (!isset($state['players'][$id])) continue;
+        if (quizActiveBan($state,(string)$id) !== null || isset($state['reviews'][$id])) continue;
+        $validRecords=[];
+        foreach (($entry['records'] ?? []) as $mode=>$score) {
+            if (is_numeric($score) && quizScorePlausible((int)$mode,(int)$score)) $validRecords[$mode]=(int)$score;
+        }
+        if (!$validRecords) continue;
         $player = $state['players'][$id];
         $output[] = ['name' => $player['name'], 'avatar' => $player['avatar'],
-            'records' => $entry['records'], 'games' => $entry['games'], 'lastDate' => $entry['lastDate']];
+            'records' => $validRecords, 'games' => $entry['games'], 'lastDate' => $entry['lastDate']];
     }
     return $output;
 }
@@ -181,10 +212,14 @@ if ($method === 'GET') {
     if ($action === 'config') respond(quizLoadConfig());
     if ($action === 'leaderboard') {
         if (!quizLoadConfig()['leaderboardEnabled']) respond([]);
-        respond(withState(static fn(&$s) => publicLeaderboard($s)));
+        respond(withState(static function (&$s) {
+            rateCheck($s,'board',500,60);
+            return publicLeaderboard($s);
+        }));
     }
     if ($action === 'profile') respond(withState(static function (&$s) {
         $id = cookiePlayer($s);
+        if ($id !== null) quizCheckBan($s,$id);
         return ['profile' => $id ? ['name' => $s['players'][$id]['name'], 'avatar' => $s['players'][$id]['avatar']] : null];
     }));
     fail(404, 'Действие не найдено');
@@ -192,14 +227,26 @@ if ($method === 'GET') {
 if ($method !== 'POST') fail(405, 'Метод не поддерживается');
 sameOrigin();
 $input = body();
+// Attempts to submit score-related fields are never accepted. Repeated attempts
+// from the same authenticated player trigger a reversible 24h temporary ban.
+$forbidden = ['score','bestScore','correct','wrong','points','records','leaderboard'];
+if (array_intersect($forbidden,array_keys($input))) {
+    withState(static function (&$s) {
+        $pid=cookiePlayer($s);
+        if ($pid !== null) quizFlagTamper($s,$pid);
+        return [];
+    });
+    fail(403,'Баллы рассчитываются только сервером');
+}
 if ($action === 'register') {
     $name = trim((string)($input['name'] ?? ''));
     $avatar = (string)($input['avatar'] ?? '🌙');
     if (!preg_match('/\A[\p{L}\p{N} ._-]{1,15}\z/u', $name)) fail(422, 'Имя: 1–15 букв, цифр или символов . _ -');
     if (!in_array($avatar, AVATARS, true)) fail(422, 'Недопустимый аватар');
     $profile = withState(static function (&$s) use ($name, $avatar) {
-        rateCheck($s, 'register', 20, 3600);
+        rateCheck($s, 'register', 200, 3600);
         $existingId = cookiePlayer($s);
+        if ($existingId !== null) quizCheckBan($s,$existingId);
         foreach ($s['players'] as $id => $player) {
             if ($id !== $existingId && normalizeName($player['name']) === normalizeName($name)) fail(409, 'Это имя уже занято');
         }
@@ -224,7 +271,9 @@ if ($action === 'start') {
     $questions = questions();
     respond(withState(static function (&$s) use ($mode, $questions) {
         $pid = requirePlayer($s);
-        rateCheck($s, 'start', 45, 3600);
+        rateCheck($s, 'start', 900, 3600);
+        rateCheck($s, 'player-start-'.$pid, 50, 3600);
+        quizCheckBan($s,$pid);
         // One active game per player, including other tabs.
         foreach ($s['sessions'] as $id => $session) if ($session['playerId'] === $pid) unset($s['sessions'][$id]);
         $id = bin2hex(random_bytes(16));
@@ -232,7 +281,7 @@ if ($action === 'start') {
         $session = ['playerId' => $pid, 'duration' => $mode, 'expires' => $started + $mode,
             'order' => shuffleIndices(count($questions)), 'index' => 0,
             'choices' => [], 'answered' => 0, 'score' => 0, 'correct' => 0, 'wrong' => 0,
-            'nextAt' => $started];
+            'nextAt' => $started, 'lastQuestionAt'=>$started, 'fastCorrect'=>0];
         $q = questionPayload($session, $questions);
         $s['sessions'][$id] = $session;
         return ['session' => $id, 'remainingMs' => (int)($mode * 1000), 'question' => $q];
@@ -244,12 +293,16 @@ if (in_array($action, ['answer', 'status', 'abandon'], true)) {
     $questions = $action === 'answer' ? questions() : [];
     respond(withState(static function (&$s) use ($action, $sessionId, $input, $questions) {
         $pid = requirePlayer($s);
+        quizCheckBan($s,$pid);
         if (!isset($s['sessions'][$sessionId]) || $s['sessions'][$sessionId]['playerId'] !== $pid) fail(404, 'Игровая сессия не найдена');
         $sess =& $s['sessions'][$sessionId];
         if ($action === 'abandon') { unset($s['sessions'][$sessionId]); return ['abandoned' => true]; }
         $now = microtime(true);
         if ($now >= $sess['expires']) return finishGame($s, $sessionId);
-        if ($action === 'status') return ['finished' => false, 'remainingMs' => (int)max(0, ($sess['expires'] - $now) * 1000)];
+        if ($action === 'status') {
+            rateCheck($s,'status',600,60);
+            return ['finished' => false, 'remainingMs' => (int)max(0, ($sess['expires'] - $now) * 1000)];
+        }
         if (!isset($input['cursor']) || !is_int($input['cursor']) || $input['cursor'] !== $sess['answered']) fail(409, 'Ответ устарел');
         if ($now + 0.025 < $sess['nextAt']) fail(429, 'Ответы отправляются слишком быстро');
         $answer = $input['answer'] ?? null;
@@ -258,13 +311,17 @@ if (in_array($action, ['answer', 'status', 'abandon'], true)) {
         $correctIndex = array_search($question['correct'], $sess['choices'], true);
         $isCorrect = $answer !== null && $correctIndex === $answer;
         if ($answer !== null) {
-            if ($isCorrect) { $sess['score']++; $sess['correct']++; }
+            if ($isCorrect) {
+                if ($now - (float)($sess['lastQuestionAt'] ?? 0) < 1.10) $sess['fastCorrect'] = (int)($sess['fastCorrect'] ?? 0) + 1;
+                $sess['score']++; $sess['correct']++;
+            }
             else { $sess['score']--; $sess['wrong']++; }
         } else { $sess['wrong']++; }
         $sess['answered']++;
         $sess['index']++;
         $sess['choices'] = [];
         $sess['nextAt'] = $now + 0.65;
+        $sess['lastQuestionAt'] = $now;
         $next = questionPayload($sess, $questions);
         return ['finished' => false, 'correct' => $isCorrect, 'correctIndex' => $correctIndex,
             'score' => $sess['score'], 'rightCount' => $sess['correct'], 'wrongCount' => $sess['wrong'],
