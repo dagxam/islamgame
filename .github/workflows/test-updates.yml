@@ -1,0 +1,39 @@
+name: Game update notifications (isolated)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'js/updates.js'
+      - 'js/app.js'
+      - 'index.html'
+      - 'css/style.css'
+      - 'service-worker.js'
+      - 'tests/update-smoke.mjs'
+      - '.github/workflows/test-updates.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test browser
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Start isolated game server
+        run: |
+          php -S 127.0.0.1:8765 -t . > /tmp/islamquiz-updates.log 2>&1 &
+      - name: Verify update dialog, manual check, reload, and safe deferral
+        run: node tests/update-smoke.mjs
+      - name: Print local server errors if test fails
+        if: failure()
+        run: tail -n 50 /tmp/islamquiz-updates.log
