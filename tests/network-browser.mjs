@@ -49,5 +49,17 @@ try{
     if(!noticeHidden)throw new Error('Network banner not dismissed after successful reconnect');
     console.log('PASS simulated VPN drop after server accepted answer; browser recovered cursor');
     await ctx.close();
+    // A previously visited web/PWA client should still show the menu if VPN is down.
+    const offlineContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const offlinePage=await offlineContext.newPage();
+    await offlinePage.goto(root,{waitUntil:'domcontentloaded'});
+    await offlinePage.locator('#screen-menu.active').waitFor({timeout:15000});
+    await offlinePage.evaluate(async()=>{ await navigator.serviceWorker.ready; });
+    await offlinePage.waitForFunction(()=>navigator.serviceWorker.controller!==null,null,{timeout:10000});
+    await offlineContext.setOffline(true);
+    await offlinePage.reload({waitUntil:'domcontentloaded',timeout:20000});
+    await offlinePage.locator('#screen-menu.active').waitFor({timeout:15000});
+    console.log('PASS offline PWA shell: menu renders after VPN disconnect');
+    await offlineContext.close();
 }catch(error){console.error('FAIL VPN recovery:',error);failed=true;}finally{await browser.close();}
 if(failed)process.exitCode=1;

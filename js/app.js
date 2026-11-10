@@ -35,7 +35,7 @@ export function showNotification(message) {
 document.addEventListener('DOMContentLoaded', () => {
     // Static UI fallback when a VPN temporarily disconnects.
     // API, admin and private data never go through the service-worker cache.
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
         navigator.serviceWorker.register('./service-worker.js').catch(() => {});
     }
     applySettings(); 

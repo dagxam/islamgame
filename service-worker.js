@@ -8,7 +8,8 @@ const CORE = [
   './js/game.js',
   './js/menu.js',
   './js/settings_new.js',
-  './js/leaderboard_new.js'
+  './js/leaderboard_new.js',
+  './assets/images/main-logo.webp'
 ];
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
