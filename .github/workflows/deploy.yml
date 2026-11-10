@@ -52,6 +52,13 @@ jobs:
           fi
           echo "Local preflight passed. Remote game-marker verification is required before any upload."
 
+      - name: Validate PHP and JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          find . -type f -name '*.php' -not -path './data/private/*' -print0 | xargs -0 -n 1 php -l
+          for script in js/*.js; do node --check "$script"; done
+
       - name: Install lftp
         shell: bash
         run: |
@@ -104,6 +111,7 @@ jobs:
             --exclude-glob data/private/ \
             --exclude-glob data/leaderboard.json \
             --exclude-glob data/questions.json \
+            --exclude-glob mobile/ \
             --exclude-glob node_modules/ \
             --exclude-glob README.md \
             --exclude-glob .gitignore \

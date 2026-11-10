@@ -1,0 +1,15 @@
+{
+  "appId": "ru.dagstudio.islamquiz",
+  "appName": "Ислам Квиз",
+  "webDir": "www",
+  "server": {
+    "url": "https://game.dagstudio.ru",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "automatic"
+  }
+}
