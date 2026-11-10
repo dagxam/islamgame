@@ -59,3 +59,35 @@ jobs:
             exit 1
           fi
           echo "Administrator login form is active. No password was submitted."
+      - name: Verify protected questions and admin routes (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for path in admin/questions.php admin/players.php; do
+            code=$(curl -sS --max-time 25 -o /tmp/quiz-admin-guard.html -w '%{http_code}' \
+              "https://game.dagstudio.ru/$path")
+            if [[ "$code" != "302" && "$code" != "303" ]]; then
+              echo "::error::Unauthorized $path should redirect to login, got HTTP $code"
+              exit 1
+            fi
+          done
+          code=$(curl -sS --max-time 25 -o /tmp/quiz-private-questions -w '%{http_code}' \
+            "https://game.dagstudio.ru/data/private/custom-questions.php")
+          if [[ "$code" == "200" && -s /tmp/quiz-private-questions ]]; then
+            echo "::error::Protected question bank is exposed."
+            exit 1
+          fi
+          echo "Unauthorized admin access blocked and private questions protected."
+      - name: Check that public leaderboard cannot be written
+        shell: bash
+        run: |
+          set -euo pipefail
+          code=$(curl -sS --max-time 25 -o /tmp/quiz-write-rejection -w '%{http_code}' \
+            -X POST -H 'Origin: https://game.dagstudio.ru' \
+            -H 'Content-Type: application/json' -d '{}' \
+            'https://game.dagstudio.ru/api.php?action=leaderboard')
+          if [[ "$code" == "200" || "$code" == "201" ]]; then
+            echo "::error::Leaderboard writes must be refused."
+            exit 1
+          fi
+          echo "Leaderboard write blocked (HTTP ${code})."
