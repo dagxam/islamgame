@@ -2,10 +2,6 @@ name: Initialize admin password (manual)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/setup-admin.yml'
 
 permissions:
   contents: read
