@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/server/game-config.php';
 
 // Server-authoritative quiz API. Public clients cannot submit scores or edit rankings.
 ini_set('display_errors', '0');
@@ -177,7 +178,11 @@ function publicLeaderboard(array $state): array {
 $action = $_GET['action'] ?? '';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($method === 'GET') {
-    if ($action === 'leaderboard') respond(withState(static fn(&$s) => publicLeaderboard($s)));
+    if ($action === 'config') respond(quizLoadConfig());
+    if ($action === 'leaderboard') {
+        if (!quizLoadConfig()['leaderboardEnabled']) respond([]);
+        respond(withState(static fn(&$s) => publicLeaderboard($s)));
+    }
     if ($action === 'profile') respond(withState(static function (&$s) {
         $id = cookiePlayer($s);
         return ['profile' => $id ? ['name' => $s['players'][$id]['name'], 'avatar' => $s['players'][$id]['avatar']] : null];
@@ -212,8 +217,10 @@ if ($action === 'register') {
     respond(['profile' => $profile]);
 }
 if ($action === 'start') {
+    $settings = quizLoadConfig();
+    if (!$settings['enabled']) fail(503, 'Новые игры временно приостановлены');
     $mode = $input['timeMode'] ?? null;
-    if (!is_int($mode) || !in_array($mode, [60, 120, 180], true)) fail(422, 'Недопустимое время игры');
+    if (!is_int($mode) || !in_array($mode, $settings['allowedModes'], true)) fail(422, 'Недопустимое время игры');
     $questions = questions();
     respond(withState(static function (&$s) use ($mode, $questions) {
         $pid = requirePlayer($s);
