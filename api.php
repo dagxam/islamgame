@@ -186,6 +186,11 @@ function finishGame(array &$state, string $id): array {
     $result = ['finished' => true, 'name' => $player['name'], 'score' => $score,
         'correct' => $session['correct'], 'wrong' => $session['wrong'],
         'bestScore' => $record['records'][$mode], 'timeMode' => $session['duration']];
+    // Keep the latest completed result briefly so a lost VPN response can be
+    // recovered with the original session token without counting the game twice.
+    $state['players'][$pid]['lastResult'] = [
+        'session' => $id, 'expires' => time() + 600, 'result' => $result
+    ];
     unset($state['sessions'][$id]);
     return $result;
 }
@@ -290,18 +295,35 @@ if ($action === 'start') {
 if (in_array($action, ['answer', 'status', 'abandon'], true)) {
     $sessionId = $input['session'] ?? '';
     if (!is_string($sessionId) || !preg_match('/^[a-f0-9]{32}$/D', $sessionId)) fail(400, 'Недопустимая сессия');
-    $questions = $action === 'answer' ? questions() : [];
+    $questions = in_array($action, ['answer', 'status'], true) ? questions() : [];
     respond(withState(static function (&$s) use ($action, $sessionId, $input, $questions) {
         $pid = requirePlayer($s);
         quizCheckBan($s,$pid);
-        if (!isset($s['sessions'][$sessionId]) || $s['sessions'][$sessionId]['playerId'] !== $pid) fail(404, 'Игровая сессия не найдена');
+        if (!isset($s['sessions'][$sessionId]) || $s['sessions'][$sessionId]['playerId'] !== $pid) {
+            $last = $s['players'][$pid]['lastResult'] ?? null;
+            if ($action === 'status' && is_array($last)
+                && ($last['session'] ?? '') === $sessionId
+                && ($last['expires'] ?? 0) > time()
+                && is_array($last['result'] ?? null)) return $last['result'];
+            fail(404, 'Игровая сессия не найдена');
+        }
         $sess =& $s['sessions'][$sessionId];
         if ($action === 'abandon') { unset($s['sessions'][$sessionId]); return ['abandoned' => true]; }
         $now = microtime(true);
         if ($now >= $sess['expires']) return finishGame($s, $sessionId);
         if ($action === 'status') {
             rateCheck($s,'status',600,60);
-            return ['finished' => false, 'remainingMs' => (int)max(0, ($sess['expires'] - $now) * 1000)];
+            // The current question and cursor are needed to recover after a
+            // request was processed but the reply was lost during a VPN switch.
+            $current = questionPayload($sess, $questions);
+            return [
+                'finished' => false,
+                'remainingMs' => (int)max(0, ($sess['expires'] - $now) * 1000),
+                'score' => (int)$sess['score'],
+                'rightCount' => (int)$sess['correct'],
+                'wrongCount' => (int)$sess['wrong'],
+                'question' => $current
+            ];
         }
         if (!isset($input['cursor']) || !is_int($input['cursor']) || $input['cursor'] !== $sess['answered']) fail(409, 'Ответ устарел');
         if ($now + 0.025 < $sess['nextAt']) fail(429, 'Ответы отправляются слишком быстро');
