@@ -34,7 +34,6 @@ function quizFlagTamper(array &$state, string $pid): void {
             'reason' => 'Повторная попытка подмены счёта', 'at' => $now, 'auto'=>true];
         $state['reviews'][$pid] = ['at' => $now, 'reason'=>'Повторная подмена счёта',
             'score'=>null, 'mode'=>null];
-        unset($state['leaderboard'][$pid]);
         foreach ($state['sessions'] as $sid=>$session) {
             if (($session['playerId']??null)===$pid) unset($state['sessions'][$sid]);
         }
@@ -47,7 +46,6 @@ function quizQuarantine(array &$state, string $pid, array $session, string $reas
         'score'=>$session['score']??null,'mode'=>$session['duration']??null];
     if ($ban) {
         $state['bans'][$pid] = ['until'=>$now + 86400,'reason'=>$reason,'at'=>$now,'auto'=>true];
-        unset($state['leaderboard'][$pid]);
     }
 }
 function quizScorePlausible(int $mode,int $score): bool {

@@ -30,7 +30,6 @@ try {
         if ($action==='ban') {
             $state['bans'][$pid]=['until'=>time()+7*86400,
                 'reason'=>'Блокировка администратором','at'=>time(),'auto'=>false];
-            unset($state['leaderboard'][$pid]);
             foreach ($state['sessions'] as $sid=>$sess) if (($sess['playerId']??'')===$pid)unset($state['sessions'][$sid]);
             $success='Игрок заблокирован на 7 дней, его результаты исключены из рейтинга';
         } elseif($action==='unban') {
@@ -40,9 +39,15 @@ try {
             unset($state['reviews'][$pid]);
             $success='Проверка закрыта';
         }
+        // Preserve the pre-moderation state before any permanent write.
         $backups=$dir.'/backups';
         if (!is_dir($backups)&&!@mkdir($backups,0700,true)&&!is_dir($backups)) throw new RuntimeException('Backup directory unavailable');
-        // Preserve state as it was before mutation if needed by admins: see reset backups.
+        if (isset($raw) && is_string($raw)) {
+            $backupFile=$backups.'/moderation-'.gmdate('Ymd-His').'-'.bin2hex(random_bytes(4)).'.php';
+            if (file_put_contents($backupFile,$raw,LOCK_EX)!==strlen($raw))
+                throw new RuntimeException('Backup could not be created');
+            @chmod($backupFile,0600);
+        }
         $new=$guard.json_encode($state,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
         $tmp=tempnam($dir,'moderation_');
         if ($tmp===false)throw new RuntimeException('Cannot write state');
