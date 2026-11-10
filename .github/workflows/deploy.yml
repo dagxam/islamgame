@@ -112,6 +112,7 @@ jobs:
             --exclude-glob data/leaderboard.json \
             --exclude-glob data/questions.json \
             --exclude-glob mobile/ \
+            --exclude-glob tests/ \
             --exclude-glob node_modules/ \
             --exclude-glob README.md \
             --exclude-glob .gitignore \

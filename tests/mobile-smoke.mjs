@@ -1,0 +1,76 @@
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+
+const base = process.env.QUIZ_URL || 'https://game.dagstudio.ru/';
+const devices = [
+  ['android-small',320,640],
+  ['iphone-se',375,667],
+  ['iphone-14',390,844],
+  ['android-large',432,960],
+  ['tablet',768,1024],
+  ['landscape',844,390]
+];
+mkdirSync('mobile-layout-shots',{recursive:true});
+const browser = await chromium.launch({headless:true});
+let failed = false;
+try {
+  for (const [name,width,height] of devices) {
+    const page = await browser.newPage({viewport:{width,height},deviceScaleFactor:1,hasTouch:true,isMobile:true});
+    try {
+      await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
+      await page.locator('#screen-menu.active').waitFor({timeout:15000});
+      await page.waitForTimeout(550);
+      await verifyScreen(page,name,'menu');
+      await page.screenshot({path:`mobile-layout-shots/${name}-menu.png`});
+      await page.locator('#btn-settings').click();
+      await page.locator('#screen-settings.active').waitFor({timeout:10000});
+      await verifyScreen(page,name,'settings');
+      await page.screenshot({path:`mobile-layout-shots/${name}-settings.png`});
+      // Render a representative long question locally; no player is registered or scored.
+      await page.evaluate(() => {
+        document.querySelectorAll('.screen').forEach(s => {
+          s.classList.toggle('active', s.id === 'screen-game');
+          s.classList.toggle('hidden', s.id !== 'screen-game');
+        });
+        document.getElementById('ui-question-text').textContent =
+          'Проверочный длинный вопрос: как должен отображаться текст на небольшом смартфоне, когда он занимает несколько строк и не помещается по высоте экрана?';
+        const grid=document.getElementById('ui-answers');
+        grid.replaceChildren();
+        for(let i=0;i<4;i++){
+          const b=document.createElement('button');
+          b.type='button'; b.className='answer-btn';
+          b.textContent=String.fromCharCode(65+i)+'. Вариант ответа с достаточно длинным описанием для проверки переноса текста на телефоне';
+          grid.appendChild(b);
+        }
+      });
+      await verifyScreen(page,name,'game');
+      await page.screenshot({path:`mobile-layout-shots/${name}-game.png`});
+      const buttons=page.locator('#ui-answers .answer-btn');
+      await buttons.last().scrollIntoViewIfNeeded();
+      const visible=await buttons.last().isVisible();
+      if(!visible)throw new Error('Last answer cannot be reached');
+      console.log(`PASS ${name} (${width}x${height})`);
+    } catch(e){
+      console.error(`FAIL ${name}: ${e.message}`);
+      failed=true;
+    } finally {await page.close();}
+  }
+} finally {await browser.close();}
+if(failed)process.exitCode=1;
+
+async function verifyScreen(page,name,screen){
+  const result=await page.evaluate(()=>{
+    const active=document.querySelector('.screen.active');
+    const width=document.documentElement.clientWidth;
+    const bad=[...active.querySelectorAll('button,input,a')].filter(el=>{
+      const style=getComputedStyle(el),rect=el.getBoundingClientRect();
+      return style.display!=='none' && style.visibility!=='hidden'
+        && rect.width>0 && (rect.left < -3 || rect.right > innerWidth+3);
+    }).map(el=>el.id||el.className||el.tagName);
+    return {docScroll:document.documentElement.scrollWidth,activeScroll:active.scrollWidth,
+      activeClient:active.clientWidth,width,bad};
+  });
+  if(result.docScroll>result.width+3 || result.activeScroll>result.activeClient+4 || result.bad.length){
+    throw new Error(`${screen} overflow: ${JSON.stringify(result)}`);
+  }
+}

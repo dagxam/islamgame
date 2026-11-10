@@ -1,0 +1,35 @@
+name: Test responsive layout (live game)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/mobile-smoke.mjs'
+      - '.github/workflows/test-responsive.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser and dependencies
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Check layout on six screen sizes
+        run: node tests/mobile-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: islamquiz-mobile-layout-screenshots
+          path: mobile-layout-shots/*.png
+          if-no-files-found: warn
+          retention-days: 7
