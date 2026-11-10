@@ -23,7 +23,9 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: 'false'
       - name: Install Capacitor dependencies
         working-directory: mobile
         run: npm install --no-audit --no-fund
