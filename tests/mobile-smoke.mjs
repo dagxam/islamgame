@@ -33,6 +33,7 @@ try {
       await verifyScreen(page,name,'settings');
       await page.screenshot({path:`mobile-layout-shots/${name}-settings.png`});
       await page.locator('#setting-theme').locator('xpath=..').click();
+      await page.waitForTimeout(700);
       const palette = await page.evaluate(() => ({
         theme: document.documentElement.dataset.theme,
         background: getComputedStyle(document.documentElement).getPropertyValue('--bg-dark').trim()
@@ -58,6 +59,7 @@ try {
           grid.appendChild(b);
         }
       });
+      await page.waitForTimeout(700);
       await verifyScreen(page,name,'game');
       await page.screenshot({path:`mobile-layout-shots/${name}-game.png`});
       const colors = await page.evaluate(() => {

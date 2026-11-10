@@ -261,3 +261,9 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 #screen-register .avatar-grid {gap:10px;}
 .review-notice {margin:14px 0;padding:12px;border:1px solid #b99752;background:#4f4024;color:#ffe6a4;border-radius:10px;line-height:1.45;}
 .review-notice[hidden] {display:none!important;}
+
+/* Change theme colors immediately rather than fading through low-contrast states. */
+.btn, .answer-btn, .tab-btn, .avatar-item {
+  transition-property: transform, box-shadow, border-color;
+  transition-duration: .2s;
+}
