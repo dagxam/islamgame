@@ -2,7 +2,7 @@
 <html lang="ru" data-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Вопросы про Ислам</title>
     
     <link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32x32.png">
@@ -15,7 +15,7 @@
     <link rel="manifest" href="manifest.json">
 
     <!-- Принудительно сбрасываем кэш стилей (v=999) -->
-    <link rel="stylesheet" href="css/style.css?v=1000">
+    <link rel="stylesheet" href="css/style.css?v=1101">
 </head>
 <body>
     <div id="notification-container"></div>
@@ -36,6 +36,7 @@
                 <button id="btn-settings" class="btn">⚙ Настройки</button>
                 <button id="btn-leaderboard" class="btn">🏆 Зал Славы</button>
             </div>
+            <a href="admin/" class="admin-entry" aria-label="Вход для администратора">⚙ Панель администратора</a>
         </div>
     </section>
 
@@ -105,6 +106,7 @@
                 <button id="btn-install-app" class="btn primary" style="margin: 0; background: var(--correct); border-color: #2ecc71;">📱 Установить приложение</button>
             </div>
 
+            <a class="admin-entry" href="admin/">Управление игрой — вход администратора</a>
             <button class="btn btn-back primary" style="margin-top: 20px;">В главное меню</button>
         </div>
     </section>
@@ -181,6 +183,6 @@
     <audio id="sfx-bg" src="assets/sounds/bg.mp3" loop preload="auto"></audio>
 
     <!-- Принудительно сбрасываем кэш JS (v=999) -->
-    <script type="module" src="js/app.js?v=1000"></script>
+    <script type="module" src="js/app.js?v=1101"></script>
 </body>
 </html>
