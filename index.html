@@ -29,7 +29,7 @@
     <section id="screen-menu" class="screen hidden">
         <div class="container">
             <div class="logo-container">
-                <img src="assets/images/main-logo.png" alt="Вопросы про Ислам" class="main-logo-img">
+                <img src="assets/images/main-logo.png" alt="Вопросы про Ислам" class="main-logo-img" fetchpriority="high" decoding="async">
             </div>
             <div class="menu-buttons">
                 <button id="btn-play" class="btn primary">▶ Играть</button>
@@ -183,10 +183,10 @@
         </div>
     </section>
 
-    <audio id="sfx-correct" src="assets/sounds/correct.mp3" preload="auto"></audio>
-    <audio id="sfx-wrong" src="assets/sounds/wrong.mp3" preload="auto"></audio>
-    <audio id="sfx-gameover" src="assets/sounds/gameover.mp3" preload="auto"></audio>
-    <audio id="sfx-bg" src="assets/sounds/bg.mp3" loop preload="auto"></audio>
+    <audio id="sfx-correct" src="assets/sounds/correct.mp3" preload="none"></audio>
+    <audio id="sfx-wrong" src="assets/sounds/wrong.mp3" preload="none"></audio>
+    <audio id="sfx-gameover" src="assets/sounds/gameover.mp3" preload="none"></audio>
+    <audio id="sfx-bg" src="assets/sounds/bg.mp3" loop preload="none"></audio>
 
     <!-- Принудительно сбрасываем кэш JS (v=999) -->
     <script type="module" src="js/app.js?v=1300"></script>
