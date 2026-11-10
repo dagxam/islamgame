@@ -1,5 +1,5 @@
 // Only static presentation resources are cached. Never cache API/admin/player data.
-const CACHE = 'islamquiz-static-v2-20261110';
+const CACHE = 'islamquiz-static-commit-placeholder';
 const CORE = [
   './index.html',
   './css/style.css?v=1300',
@@ -9,8 +9,12 @@ const CORE = [
   './js/menu.js',
   './js/settings_new.js',
   './js/leaderboard_new.js',
+  './js/updates.js',
   './assets/images/main-logo.webp'
 ];
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);

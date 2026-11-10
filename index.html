@@ -12,6 +12,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Ислам Квиз">
     <meta name="theme-color" content="#070b0a">
+    <meta name="quiz-build" content="development">
     <link rel="manifest" href="manifest.json">
 
     <!-- Принудительно сбрасываем кэш стилей (v=999) -->
@@ -104,6 +105,13 @@
                 </div>
             </div>
 
+            <div class="settings-block" id="update-settings">
+                <h3>Обновление игры</h3>
+                <p class="update-current-version" id="update-current-version">Версия: проверяем…</p>
+                <p class="update-check-message" id="update-check-message" role="status" aria-live="polite">Обновления проверяются через интернет.</p>
+                <button type="button" id="btn-check-update" class="btn" style="margin: 10px 0 0;">Проверить обновления</button>
+            </div>
+
             <div class="settings-block" id="install-app-block" style="display: none;">
                 <h3>Скачать игру</h3>
                 <button id="btn-install-app" class="btn primary" style="margin: 0; background: var(--correct); border-color: #2ecc71;">📱 Установить приложение</button>
@@ -187,6 +195,19 @@
     <audio id="sfx-wrong" src="assets/sounds/wrong.mp3" preload="none"></audio>
     <audio id="sfx-gameover" src="assets/sounds/gameover.mp3" preload="none"></audio>
     <audio id="sfx-bg" src="assets/sounds/bg.mp3" loop preload="none"></audio>
+
+    <div id="update-overlay" class="update-overlay" hidden>
+        <section class="update-dialog" role="dialog" aria-modal="true" aria-labelledby="update-title" aria-describedby="update-description">
+            <div class="update-emblem" aria-hidden="true">↻</div>
+            <h2 id="update-title">Доступно обновление</h2>
+            <p id="update-description">Вышла новая версия игры. Обновить сейчас?</p>
+            <p class="update-note">Во время прохождения задания обновление не запускается автоматически.</p>
+            <div class="update-actions">
+                <button id="btn-update-now" type="button" class="btn primary">Обновить</button>
+                <button id="btn-update-later" type="button" class="btn">Позже</button>
+            </div>
+        </section>
+    </div>
 
     <!-- Принудительно сбрасываем кэш JS (v=999) -->
     <script type="module" src="js/app.js?v=1300"></script>

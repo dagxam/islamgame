@@ -29,6 +29,37 @@ jobs:
         with:
           fetch-depth: 2
 
+      - name: Stamp deployed build and cache-busting asset URLs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,os,re,datetime
+          build=os.environ['GITHUB_SHA'][:12]
+          html=Path('index.html')
+          markup=html.read_text()
+          assert '<meta name="quiz-build" content="development">' in markup
+          markup=markup.replace('<meta name="quiz-build" content="development">',
+                                f'<meta name="quiz-build" content="{build}">')
+          markup=re.sub(r'css/style\.css\?v=[^"]+', f'css/style.css?v={build}', markup)
+          markup=re.sub(r'js/app\.js\?v=[^"]+', f'js/app.js?v={build}', markup)
+          html.write_text(markup)
+          worker=Path('service-worker.js')
+          text=worker.read_text()
+          assert "'islamquiz-static-commit-placeholder'" in text
+          text=text.replace("'islamquiz-static-commit-placeholder'",f"'islamquiz-static-{build}'")
+          text=re.sub(r'\./css/style\.css\?v=[^\']+', f'./css/style.css?v={build}', text)
+          text=re.sub(r'\./js/app\.js\?v=[^\']+', f'./js/app.js?v={build}', text)
+          worker.write_text(text)
+          Path('version.json').write_text(json.dumps({
+            'build':build,
+            'publishedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            'platform':'web'
+          })+'\n')
+          print('Prepared web build:',build)
+          PY
+
       - name: Validate source and deployment settings
         shell: bash
         run: |
@@ -132,6 +163,7 @@ jobs:
             --exclude-glob data/private/ \
             --exclude-glob data/leaderboard.json \
             --exclude-glob data/questions.json \
+            --exclude-glob version.json \
             --exclude-glob mobile/ \
             --exclude-glob assets/ \
             --exclude-glob tests/ \
@@ -141,6 +173,22 @@ jobs:
             ./ "$FTP_SERVER_DIR"
           bye
           LFTP
+
+      - name: Publish update marker only after website files
+        shell: bash
+        run: |
+          set -euo pipefail
+          FTP_PORT="${FTP_PORT:-21}"
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
+          set cmd:fail-exit yes
+          set ftp:ssl-allow no
+          set ftp:passive-mode yes
+          set net:max-retries 2
+          set net:timeout 30
+          put version.json -o "$FTP_SERVER_DIR/version.json"
+          bye
+          LFTP
+          echo "Current deployed build marker published."
 
       - name: Detect changed media files
         id: media
@@ -168,6 +216,19 @@ jobs:
             ./assets "$FTP_SERVER_DIR/assets"
           bye
           LFTP
+
+      - name: Check published web update marker
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 2 --max-time 25 \
+            "https://game.dagstudio.ru/version.json?check=${GITHUB_SHA}" -o "$RUNNER_TEMP/live-version.json"
+          python3 - "$RUNNER_TEMP/live-version.json" <<'PY'
+          import json,sys,os
+          with open(sys.argv[1]) as f: obj=json.load(f)
+          assert obj.get('build') == os.environ['GITHUB_SHA'][:12], 'Live update version not published'
+          print('PASS web release marker:',obj['build'])
+          PY
 
       - name: Verify optimized live logo and index page
         shell: bash

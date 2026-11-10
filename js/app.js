@@ -1,7 +1,8 @@
 import { initMenu } from './menu.js';
 import { initSettings, applySettings } from './settings_new.js'; 
 import { initGame } from './game.js';
-import { initLeaderboard } from './leaderboard_new.js'; 
+import { initLeaderboard } from './leaderboard_new.js';
+import { initUpdates } from './updates.js'; 
 
 export const UI = {
     screens: document.querySelectorAll('.screen'),
@@ -18,6 +19,7 @@ export function showScreen(screenId) {
             screen.classList.add('hidden');
         }
     });
+    document.dispatchEvent(new CustomEvent('quiz:screen', { detail: { id: screenId } }));
 }
 
 export function showNotification(message) {
@@ -43,6 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initSettings();
     initGame();
     initLeaderboard();
+    initUpdates();
 
     UI.navBtns.forEach(btn => {
         btn.addEventListener('click', () => {
