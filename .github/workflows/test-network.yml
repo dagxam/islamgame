@@ -1,0 +1,45 @@
+name: Network and VPN interruption tests (isolated)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'api.php'
+      - 'js/api-client.js'
+      - 'js/game.js'
+      - 'mobile/www/index.html'
+      - 'mobile/capacitor.config.json'
+      - 'tests/network-*.py'
+      - 'tests/network-*.mjs'
+      - '.github/workflows/test-network.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reconnect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      QUIZ_TEST_LOCAL_ONLY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install local Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Start isolated PHP server
+        run: |
+          php -S 127.0.0.1:8765 -t . > /tmp/islamquiz-network.log 2>&1 &
+          echo $! > /tmp/islamquiz-network.pid
+      - name: Verify authoritative score reconciliation
+        run: python3 tests/network-recovery.py
+      - name: Test browser reconnect and Android local startup
+        run: node tests/network-browser.mjs
+      - name: Show PHP errors if tests fail
+        if: failure()
+        run: tail -n 55 /tmp/islamquiz-network.log

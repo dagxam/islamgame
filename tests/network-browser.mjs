@@ -1,0 +1,53 @@
+import { chromium } from 'playwright';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+const root='http://127.0.0.1:8765/';
+const browser=await chromium.launch({headless:true});
+let failed=false;
+try{
+    // Test the bundled, local startup screen without touching the live game.
+    const startup=await browser.newContext({viewport:{width:390,height:844},isMobile:true});
+    const splash=await startup.newPage();
+    const iconPattern='https://game.dagstudio.ru/assets/images/favicon-32x32.png**';
+    await splash.route(iconPattern,route=>route.abort('failed'));
+    await splash.goto(pathToFileURL(resolve('mobile/www/index.html')).href);
+    await splash.waitForFunction(()=>document.getElementById('status').textContent.includes('Не удалось'),{timeout:15000});
+    const retry=await splash.locator('#retry').isVisible();
+    if(!retry)throw new Error('Offline screen does not offer retry');
+    await splash.unroute(iconPattern);
+    const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4////fwAJ+wP9fF1YxQAAAABJRU5ErkJggg==','base64');
+    await splash.route(iconPattern,route=>route.fulfill({status:200,body:png,contentType:'image/png'}));
+    await splash.route('https://game.dagstudio.ru/',route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><h1 id="remote-ok">Connected</h1>'}));
+    await splash.locator('#retry').click();
+    await splash.locator('#remote-ok').waitFor({timeout:15000});
+    console.log('PASS bundled Android startup: offline notice then online navigation');
+    await startup.close();
+    // Test in-flight reply loss with a real local PHP server and browser cookies.
+    const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const page=await ctx.newPage();
+    await page.goto(root,{waitUntil:'domcontentloaded'});
+    await page.locator('#screen-menu.active').waitFor({timeout:15000});
+    await page.locator('#btn-play').click();
+    await page.locator('#screen-register.active').waitFor({timeout:15000});
+    await page.locator('#input-name').fill('VPNBrowser');
+    await page.locator('#btn-save-name').click();
+    await page.locator('#screen-game.active').waitFor({timeout:15000});
+    let accepted=0;
+    await page.route('**/api.php?action=answer',async route=>{
+        accepted++;
+        const response=await route.fetch();
+        if(response.status()!==200)throw new Error('Answer not accepted before interruption');
+        await ctx.setOffline(true);
+        await route.abort('failed');
+    });
+    await page.locator('#ui-answers button').first().click();
+    await page.locator('#game-network').waitFor({timeout:18000});
+    await ctx.setOffline(false);
+    await page.waitForFunction(()=>document.getElementById('ui-question-num')?.textContent==='2',null,{timeout:30000});
+    if(accepted!==1)throw new Error('Answer was replayed, cheating/double counting risk');
+    const noticeHidden=await page.locator('#game-network').isHidden();
+    if(!noticeHidden)throw new Error('Network banner not dismissed after successful reconnect');
+    console.log('PASS simulated VPN drop after server accepted answer; browser recovered cursor');
+    await ctx.close();
+}catch(error){console.error('FAIL VPN recovery:',error);failed=true;}finally{await browser.close();}
+if(failed)process.exitCode=1;
