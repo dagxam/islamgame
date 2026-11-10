@@ -138,6 +138,8 @@ export function initSettings() {
 export function applySettings() {
     const settings = getSettings();
     document.documentElement.setAttribute('data-theme', settings.theme);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute('content', settings.theme === 'light' ? '#f7f2e9' : '#070b0a');
     const bgMusic = document.getElementById('sfx-bg');
     if (bgMusic) { if (settings.music) { bgMusic.volume = 0.3; bgMusic.play().catch(() => {}); } else { bgMusic.pause(); } }
     if (settings.fullscreen && !document.fullscreenElement) { document.documentElement.requestFullscreen().catch(() => {}); } 

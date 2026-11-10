@@ -193,3 +193,71 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   color: var(--text-color); line-height: 1.5;
   overflow-wrap: anywhere; text-align: center;
 }
+
+/* Cohesive warm-ivory light palette with WCAG-oriented contrast. */
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-dark: #f7f2e9;
+  --bg-stage: radial-gradient(ellipse at 50% 25%, #fffaf1 0%, #f3ebde 65%, #ece2d2 100%);
+  --primary: #e9ddca;
+  --window-bg: rgba(255, 253, 248, 0.98);
+  --text-color: #24372e;
+  --copper: #855020;
+  --copper-light: #8e4b17;
+  --btn-bg: linear-gradient(180deg, #fffdf7 0%, #f5ebdc 100%);
+  --btn-bg-hover: linear-gradient(180deg, #f1e2cf 0%, #e9dac4 100%);
+  --correct: linear-gradient(180deg, #237548, #155233);
+  --wrong: linear-gradient(180deg, #a73a3a, #862a2a);
+  --gold: #91571f;
+}
+[data-theme="dark"] { color-scheme: dark; --gold: #e2a467; }
+[data-theme="light"] body { background-color:var(--bg-dark); color:var(--text-color); }
+[data-theme="light"] .window { box-shadow: 0 14px 38px #6a503925, inset 0 0 18px #dab79215; }
+[data-theme="light"] .settings-block {
+  background: #f7f0e4; border-color: #d8c7b0; box-shadow: 0 2px 10px #4a30160b;
+}
+[data-theme="light"] .settings-block h3 { color: #76431a; }
+[data-theme="light"] input[type="text"], [data-theme="light"] select {
+  background: #fffefa; color: #24372e; border-color:#987047;
+}
+[data-theme="light"] input[type="text"]::placeholder { color:#657167;opacity:1; }
+[data-theme="light"] .tabs-container { background: #eee2d1; border-color:#d3bea3; }
+[data-theme="light"] .tab-btn { color:#435649; }
+[data-theme="light"] .tab-btn.active { background:#fffaf1; color:#704019; border-color:#855020; }
+[data-theme="light"] .avatar-item {
+  background:#fffaf1;border-color:#b6a287;color:#263e30;box-shadow:0 3px 8px #463c2911;
+}
+[data-theme="light"] .avatar-item.selected { background:#f5ddbb;border-color:#855020; }
+[data-theme="light"] .slider { background:#b7b1a9;border-color:#8e8374; }
+[data-theme="light"] .slider:before { background:#fff; }
+[data-theme="light"] .btn, [data-theme="light"] .answer-btn {
+  box-shadow:0 4px 11px #6a4c271a; color:var(--text-color);
+}
+[data-theme="light"] .answer-btn.correct, [data-theme="light"] .answer-btn.wrong,
+[data-theme="light"] .answer-btn.correct *,[data-theme="light"] .answer-btn.wrong * {color:white!important;}
+[data-theme="light"] .question-container h2 { box-shadow:0 4px 18px #5d43201c; }
+[data-theme="light"] .game-header { box-shadow:0 4px 12px #49311c19; }
+[data-theme="light"] .table-container {background:#fffaf1!important;}
+[data-theme="light"] #leaderboard-table th {background:#f1e2ce;color:#754119!important;}
+[data-theme="light"] #leaderboard-table td {color:#24372e;}
+[data-theme="light"] #leaderboard-table tr:nth-child(even) {background:#f4eadb;}
+[data-theme="light"] .settings-block .setting-row {color:#253a2f;}
+[data-theme="light"] #screen-result .results-stats p[style*="color: #aaa"] {color:#526459!important;}
+[data-theme="light"] .public-announcement {background:#f8e7ce;border-color:#a86b3d;color:#3c372f;}
+[data-theme="light"] .review-notice {background:#fff0c5;color:#62451e;border-color:#b18a36;}
+[data-theme="light"] .progress-bar {background:#eee0ce;}
+[data-theme="light"] ::-webkit-scrollbar-track {background:#f4e9d8;}
+[data-theme="light"] .logo-container {
+  background:radial-gradient(ellipse at center,#22433c,#11271f);
+  border-radius:18px; padding:clamp(4px,2vw,14px);
+  box-shadow:0 8px 28px #213e3427;
+}
+.eyebrow-intro {color:var(--copper-light);font-size:.76rem;letter-spacing:.19em;font-weight:750;margin:0 0 8px;}
+.field-label {display:block;text-align:left;font-weight:700;margin:14px 0 -6px;}
+.register-hint {text-align:left;opacity:.83;font-size:.85rem;line-height:1.45;margin:-6px 0 14px;}
+#screen-register .window {max-width:470px;}
+#register-avatars .avatar-item {appearance:none;-webkit-appearance:none;display:inline-flex;flex:0 0 auto;}
+#register-avatars .avatar-item:focus-visible {outline:3px solid var(--copper-light)!important;}
+#screen-register .avatar-grid {gap:10px;}
+.review-notice {margin:14px 0;padding:12px;border:1px solid #b99752;background:#4f4024;color:#ffe6a4;border-radius:10px;line-height:1.45;}
+.review-notice[hidden] {display:none!important;}

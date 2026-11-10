@@ -11,8 +11,12 @@ export function initMenu() {
     let selectedAvatar = '🌙';
     document.querySelectorAll('#register-avatars .avatar-item').forEach(item => {
         item.addEventListener('click', () => {
-            document.querySelectorAll('#register-avatars .avatar-item').forEach(i => i.classList.remove('selected'));
+            document.querySelectorAll('#register-avatars .avatar-item').forEach(i => {
+                i.classList.remove('selected');
+                i.setAttribute('aria-pressed', 'false');
+            });
             item.classList.add('selected');
+            item.setAttribute('aria-pressed', 'true');
             selectedAvatar = item.dataset.avatar;
         });
     });
@@ -34,11 +38,16 @@ export function initMenu() {
                 await startGame(response.profile.name);
             } else {
                 inputName.value = localStorage.getItem('quiz_playerName') || '';
+                const saved = localStorage.getItem('quiz_playerAvatar') || '🌙';
+                const avatar = [...document.querySelectorAll('#register-avatars .avatar-item')].find(x => x.dataset.avatar === saved);
+                if (avatar) avatar.click();
                 showScreen('screen-register');
+                inputName.focus();
             }
         } catch (error) { showNotification(error.message); }
         finally { btnPlay.disabled = false; }
     });
+    inputName.addEventListener('keydown', e => { if (e.key === 'Enter') btnSaveName.click(); });
     btnSaveName.addEventListener('click', async () => {
         btnSaveName.disabled = true;
         try {

@@ -155,6 +155,8 @@ function renderResult(result) {
     session = null;
     ui.progress.style.width = '0%';
     playSound('sfx-gameover');
+    const reviewNote = document.getElementById('res-review-note');
+    if (reviewNote) reviewNote.hidden = !result.underReview;
     document.getElementById('res-name').textContent = result.name;
     document.getElementById('res-correct').textContent = String(result.correct);
     document.getElementById('res-wrong').textContent = String(result.wrong);

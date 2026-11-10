@@ -15,7 +15,7 @@
     <link rel="manifest" href="manifest.json">
 
     <!-- Принудительно сбрасываем кэш стилей (v=999) -->
-    <link rel="stylesheet" href="css/style.css?v=1102">
+    <link rel="stylesheet" href="css/style.css?v=1200">
 </head>
 <body>
     <div id="notification-container"></div>
@@ -37,25 +37,27 @@
                 <button id="btn-leaderboard" class="btn">🏆 Зал Славы</button>
             </div>
             <p id="public-announcement" class="public-announcement" hidden></p>
-            <a href="admin/" class="admin-entry" aria-label="Вход для администратора">⚙ Панель администратора</a>
         </div>
     </section>
 
     <!-- Регистрация -->
     <section id="screen-register" class="screen hidden">
         <div class="container window">
-            <h2>Добро пожаловать</h2>
-            <p style="margin-bottom: 15px; color: var(--text-color);">Выберите аватар и введите имя:</p>
+            <p class="eyebrow-intro">ПЕРВЫЙ ЗАПУСК</p>
+            <h2>Создай своего героя</h2>
+            <p style="margin-bottom: 15px; color: var(--text-color);">Выбери имя и значок. Они появятся в зале славы.</p>
             <div class="avatar-grid" id="register-avatars">
-                <div class="avatar-item selected" data-avatar="🌙">🌙</div>
-                <div class="avatar-item" data-avatar="🕌">🕌</div>
-                <div class="avatar-item" data-avatar="🕋">🕋</div>
-                <div class="avatar-item" data-avatar="📖">📖</div>
-                <div class="avatar-item" data-avatar="📿">📿</div>
-                <div class="avatar-item" data-avatar="🌟">🌟</div>
+                <button type="button" class="avatar-item selected" data-avatar="🌙" aria-label="Выбрать значок 🌙" aria-pressed="true">🌙</button>
+                <button type="button" class="avatar-item" data-avatar="🕌" aria-label="Выбрать значок 🕌" aria-pressed="false">🕌</button>
+                <button type="button" class="avatar-item" data-avatar="🕋" aria-label="Выбрать значок 🕋" aria-pressed="false">🕋</button>
+                <button type="button" class="avatar-item" data-avatar="📖" aria-label="Выбрать значок 📖" aria-pressed="false">📖</button>
+                <button type="button" class="avatar-item" data-avatar="📿" aria-label="Выбрать значок 📿" aria-pressed="false">📿</button>
+                <button type="button" class="avatar-item" data-avatar="🌟" aria-label="Выбрать значок 🌟" aria-pressed="false">🌟</button>
             </div>
-            <input type="text" id="input-name" placeholder="Ваше имя..." maxlength="15">
-            <button id="btn-save-name" class="btn primary">Продолжить</button>
+            <label for="input-name" class="field-label">Имя игрока</label>
+            <input type="text" id="input-name" placeholder="Как тебя зовут?" maxlength="15" minlength="1" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+            <p class="register-hint">До 15 символов. Сохранится для следующих игр на этом устройстве.</p>
+            <button id="btn-save-name" class="btn primary">Начать игру →</button>
             <button class="btn btn-back">Назад</button>
         </div>
     </section>
@@ -106,8 +108,6 @@
                 <h3>Скачать игру</h3>
                 <button id="btn-install-app" class="btn primary" style="margin: 0; background: var(--correct); border-color: #2ecc71;">📱 Установить приложение</button>
             </div>
-
-            <a class="admin-entry" href="admin/">Управление игрой — вход администратора</a>
             <button class="btn btn-back primary" style="margin-top: 20px;">В главное меню</button>
         </div>
     </section>
@@ -141,6 +141,7 @@
             <div class="results-stats" style="font-size: 1.2rem; line-height: 1.8;">
                 <p>Правильных: <span id="res-correct" style="color: #2ecc71; font-weight: bold;">0</span></p>
                 <p>Неправильных: <span id="res-wrong" style="color: #e74c3c; font-weight: bold;">0</span></p>
+                <p id="res-review-note" class="review-notice" hidden>Результат отправлен на проверку. В рейтинг он пока не включён.</p>
                 <p class="total-score" style="margin-top: 15px;">Итоговый счет: <span id="res-score" style="color: var(--copper-light); font-weight: bold; font-size: 1.5rem;">🌙 0</span></p>
                 <p style="font-size: 1rem; color: #aaa; margin-top: 5px;">Лучший результат (<span id="res-time-mode">1 мин</span>): <span id="res-best" style="color: var(--copper-light);">🌙 0</span></p>
             </div>
@@ -184,6 +185,6 @@
     <audio id="sfx-bg" src="assets/sounds/bg.mp3" loop preload="auto"></audio>
 
     <!-- Принудительно сбрасываем кэш JS (v=999) -->
-    <script type="module" src="js/app.js?v=1102"></script>
+    <script type="module" src="js/app.js?v=1200"></script>
 </body>
 </html>
