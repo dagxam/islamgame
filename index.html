@@ -15,7 +15,7 @@
     <link rel="manifest" href="manifest.json">
 
     <!-- Принудительно сбрасываем кэш стилей (v=999) -->
-    <link rel="stylesheet" href="css/style.css?v=1200">
+    <link rel="stylesheet" href="css/style.css?v=1300">
 </head>
 <body>
     <div id="notification-container"></div>
@@ -125,6 +125,10 @@
             <div class="timer-box">Время: ⏳ <span id="ui-timer" style="color: #e74c3c; font-weight: bold;">60</span></div>
         </div>
 
+        <div class="game-network" id="game-network" role="status" aria-live="polite" hidden>
+            <span id="game-network-text">Проверяем соединение с сервером…</span>
+            <button type="button" id="btn-network-retry">Повторить подключение</button>
+        </div>
         <div class="progress-bar"><div id="ui-progress"></div></div>
         
         <div class="question-container">
@@ -185,6 +189,6 @@
     <audio id="sfx-bg" src="assets/sounds/bg.mp3" loop preload="auto"></audio>
 
     <!-- Принудительно сбрасываем кэш JS (v=999) -->
-    <script type="module" src="js/app.js?v=1200"></script>
+    <script type="module" src="js/app.js?v=1300"></script>
 </body>
 </html>

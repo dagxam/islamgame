@@ -267,3 +267,28 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   transition-property: transform, box-shadow, border-color;
   transition-duration: .2s;
 }
+
+/* Persistent in-game reconnection prompt for dropped VPN and mobile data. */
+.game-network {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; margin: 10px 0 14px; padding: 13px 15px;
+  border: 1px solid #d9a551; border-radius: 12px;
+  background: #402e1c; color: #fff0d8; line-height: 1.45;
+}
+.game-network[hidden] { display: none !important; }
+.game-network span { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.game-network button {
+  flex: 0 0 auto; border: 1px solid #ffc780; background: #f2c282;
+  color: #262016; border-radius: 9px; padding: 10px 12px; min-height: 44px;
+  font-size: .88rem; font-weight: 750; cursor: pointer;
+}
+[data-theme="light"] .game-network {
+  background: #fff1d7; color: #5b3c18; border-color: #b07832;
+}
+[data-theme="light"] .game-network button {
+  background: #865326; color: #fffdf5; border-color: #865326;
+}
+@media(max-width:440px) {
+  .game-network { flex-direction: column; align-items: stretch; }
+  .game-network button { width: 100%; }
+}
