@@ -10,12 +10,13 @@ permissions:
 
 concurrency:
   group: islamgame-production
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   deploy:
     name: Deploy via plain FTP (unencrypted)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       FTP_SERVER: ${{ secrets.FTP_SERVER }}
       FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -25,6 +26,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Validate source and deployment settings
         shell: bash
@@ -112,10 +115,38 @@ jobs:
             --exclude-glob data/leaderboard.json \
             --exclude-glob data/questions.json \
             --exclude-glob mobile/ \
+            --exclude-glob assets/ \
             --exclude-glob tests/ \
             --exclude-glob node_modules/ \
             --exclude-glob README.md \
             --exclude-glob .gitignore \
             ./ "$FTP_SERVER_DIR"
+          bye
+          LFTP
+
+      - name: Detect changed media files
+        id: media
+        shell: bash
+        run: |
+          if git diff --quiet HEAD^ HEAD -- assets/; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload image and sound assets only when changed
+        if: steps.media.outputs.changed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          FTP_PORT="${FTP_PORT:-21}"
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
+          set cmd:fail-exit yes
+          set ftp:ssl-allow no
+          set ftp:passive-mode yes
+          set net:max-retries 2
+          set net:timeout 30
+          mirror --reverse --verbose --no-perms --no-symlinks \
+            ./assets "$FTP_SERVER_DIR/assets"
           bye
           LFTP
