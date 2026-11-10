@@ -32,6 +32,15 @@ try {
       await page.locator('#screen-settings.active').waitFor({timeout:10000});
       await verifyScreen(page,name,'settings');
       await page.screenshot({path:`mobile-layout-shots/${name}-settings.png`});
+      await page.locator('#setting-theme').check({force:true});
+      const palette = await page.evaluate(() => ({
+        theme: document.documentElement.dataset.theme,
+        background: getComputedStyle(document.documentElement).getPropertyValue('--bg-dark').trim()
+      }));
+      if (palette.theme !== 'light' || !palette.background.includes('#f7f2e9'))
+        throw new Error('Light palette was not applied');
+      await verifyScreen(page,name,'settings-light');
+      await page.screenshot({path:`mobile-layout-shots/${name}-settings-light.png`});
       // Render a representative long question locally; no player is registered or scored.
       await page.evaluate(() => {
         document.querySelectorAll('.screen').forEach(s => {
@@ -51,6 +60,12 @@ try {
       });
       await verifyScreen(page,name,'game');
       await page.screenshot({path:`mobile-layout-shots/${name}-game.png`});
+      const colors = await page.evaluate(() => {
+        const button=document.querySelector('#ui-answers .answer-btn');
+        return {color:getComputedStyle(button).color,background:getComputedStyle(button).backgroundImage};
+      });
+      if (!colors.background.includes('rgb(255, 253, 247)'))
+        throw new Error('Light answer background was not applied');
       const buttons=page.locator('#ui-answers .answer-btn');
       await buttons.last().scrollIntoViewIfNeeded();
       const visible=await buttons.last().isVisible();

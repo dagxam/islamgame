@@ -1,6 +1,10 @@
 name: Build signed iOS IPA
 
 on:
+  push:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/build-ios.yml'
   workflow_dispatch:
     inputs:
       export_method:
@@ -16,7 +20,27 @@ permissions:
   contents: read
 
 jobs:
+  validate-signing:
+    runs-on: ubuntu-latest
+    env:
+      IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+      IOS_CERTIFICATE_P12_BASE64: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
+      IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+      IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+    steps:
+      - name: Check Apple signing configuration before macOS build
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in IOS_TEAM_ID IOS_CERTIFICATE_P12_BASE64 IOS_CERTIFICATE_PASSWORD IOS_PROVISIONING_PROFILE_BASE64; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Apple signing secret ${name} is not configured. No IPA can be produced yet."
+              exit 1
+            fi
+          done
+          echo "Apple signing credentials are available. Proceeding to macOS."
   ipa:
+    needs: validate-signing
     runs-on: macos-15
     timeout-minutes: 60
     env:
@@ -70,7 +94,7 @@ jobs:
       - name: Archive and export signed IPA
         shell: bash
         env:
-          EXPORT_METHOD: ${{ inputs.export_method }}
+          EXPORT_METHOD: ${{ inputs.export_method || 'release-testing' }}
         run: |
           set -euo pipefail
           xcodebuild -workspace mobile/ios/App/App.xcworkspace -scheme App -configuration Release \
