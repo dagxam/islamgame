@@ -36,8 +36,26 @@ try {
             unset($state['bans'][$pid],$state['violations'][$pid],$state['reviews'][$pid]);
             $success='Блокировка снята';
         } else {
+            $review=$state['reviews'][$pid]??null;
+            $mode=$review['mode']??null;
+            $score=$review['score']??null;
+            if (is_array($review) && in_array((int)$mode,[60,120,180],true)
+                && is_int($score) && quizScorePlausible((int)$mode,$score)
+                && ($review['reason']??'')==='Подозрительно быстрая серия правильных ответов') {
+                if (!isset($state['leaderboard'][$pid])) {
+                    $state['leaderboard'][$pid]=['records'=>[],'games'=>0,'lastDate'=>''];
+                }
+                $entry =& $state['leaderboard'][$pid];
+                $key=(string)$mode;
+                $entry['records'][$key]=max((int)($entry['records'][$key]??PHP_INT_MIN),$score);
+                $entry['games']=(int)($entry['games']??0)+1;
+                $entry['lastDate']=gmdate('d.m.Y');
+                unset($entry);
+                $success='Результат проверки одобрен и включён в рейтинг';
+            } else {
+                $success='Проверка закрыта без изменения рейтинга';
+            }
             unset($state['reviews'][$pid]);
-            $success='Проверка закрыта';
         }
         // Preserve the pre-moderation state before any permanent write.
         $backups=$dir.'/backups';
