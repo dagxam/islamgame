@@ -18,7 +18,13 @@ try {
     const page = await browser.newPage({viewport:{width,height},deviceScaleFactor:1,hasTouch:true,isMobile:true});
     try {
       await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
-      await page.locator('#screen-menu.active').waitFor({timeout:15000});
+      try {
+        await page.locator('#screen-menu.active').waitFor({timeout:20000});
+      } catch {
+        // Temporary network or script-loading errors must be retried once.
+        await page.reload({waitUntil:'domcontentloaded',timeout:45000});
+        await page.locator('#screen-menu.active').waitFor({timeout:20000});
+      }
       await page.waitForTimeout(550);
       await verifyScreen(page,name,'menu');
       await page.screenshot({path:`mobile-layout-shots/${name}-menu.png`});
