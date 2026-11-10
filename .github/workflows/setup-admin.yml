@@ -59,7 +59,7 @@ jobs:
           set net:timeout 30
           cls -1 "$FTP_SERVER_DIR/index.html"
           cls -1 "$FTP_SERVER_DIR/api.php"
-          mkdir -p "$FTP_SERVER_DIR/data/private"
+          cd "$FTP_SERVER_DIR/data/private"
           mirror --reverse --only-missing --no-perms --verbose "$RUNNER_TEMP/admin-seed" "$FTP_SERVER_DIR/data/private"
           bye
           LFTP
