@@ -3,7 +3,9 @@
   "appName": "Ислам Квиз",
   "webDir": "www",
   "server": {
-    "url": "https://game.dagstudio.ru",
+    "allowNavigation": [
+      "game.dagstudio.ru"
+    ],
     "cleartext": false
   },
   "android": {

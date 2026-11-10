@@ -1,4 +1,75 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ислам Квиз</title>
-<style>html,body{height:100%;margin:0;background:#070b0a;color:#ecdab5;font:16px system-ui}main{min-height:100%;display:grid;place-content:center;text-align:center;padding:24px}a{color:#e09660}</style></head>
-<body><main><h1>Ислам Квиз</h1><p>Для игры требуется интернет-соединение.</p><p><a href="https://game.dagstudio.ru/">Открыть игру в браузере</a></p></main></body></html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://game.dagstudio.ru; script-src 'unsafe-inline'; style-src 'unsafe-inline';">
+<title>Ислам Квиз — подключение</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;
+ background:radial-gradient(circle at 50% 20%,#19332b,#070b0a 72%);color:#f5e2c6;
+ font:16px/1.55 system-ui,-apple-system,'Segoe UI',sans-serif;padding:24px}
+main{width:min(100%,430px);text-align:center;padding:32px 23px;border-radius:24px;
+ background:linear-gradient(160deg,#132820,#0b1814);border:1px solid #6f583b;
+ box-shadow:0 22px 55px #0005}.symbol{font-size:54px}
+h1{font:700 2rem Georgia,serif;letter-spacing:.04em;margin:12px 0 10px;color:#f1c492}
+p{margin:12px 0 20px;color:#d5d6cd}.status{padding:14px;border:1px solid #566f60;
+ background:#172a22;border-radius:13px;min-height:74px}
+button{display:block;width:100%;min-height:48px;border:0;border-radius:12px;
+ background:#dba572;color:#102019;font:750 1rem system-ui;padding:12px;cursor:pointer;margin-top:20px}
+button:disabled{opacity:.62}small{display:block;color:#b0bfb2;margin-top:17px}
+:focus-visible{outline:3px solid #ffcc91;outline-offset:3px}
+</style></head><body><main>
+<div class="symbol" aria-hidden="true">☪</div><h1>Ислам Квиз</h1>
+<p>Проверяем доступ к игровому серверу. При смене VPN или мобильной сети подключение можно повторить.</p>
+<div class="status" id="status" role="status" aria-live="polite">Подключаемся…</div>
+<button id="retry" type="button">Проверить ещё раз</button>
+<small>Данные и результаты игры хранятся на защищённом сервере. Для игры требуется интернет.</small>
+</main>
+<script>
+(() => {
+    'use strict';
+    const site = 'https://game.dagstudio.ru/';
+    const status = document.getElementById('status');
+    const button = document.getElementById('retry');
+    let attemptId = 0;
+    let timeoutId = 0;
+    let timerId = 0;
+    let failures = 0;
+    function checkConnection() {
+        clearTimeout(timeoutId);
+        clearTimeout(timerId);
+        const current = ++attemptId;
+        button.disabled = true;
+        status.textContent = 'Проверяем связь с сервером…';
+        const image = new Image();
+        let settled = false;
+        function done(online) {
+            if (settled || current !== attemptId) return;
+            settled = true;
+            clearTimeout(timeoutId);
+            button.disabled = false;
+            if (online) {
+                failures = 0;
+                status.textContent = 'Соединение установлено. Открываем игру…';
+                // The bundled entry point stays available even when VPN/DNS fails.
+                // Only the fixed HTTPS game host is allowed to open in WebView.
+                window.location.replace(site);
+            } else {
+                failures++;
+                const delay = Math.min(15000, 2000 * (2 ** Math.min(failures-1,3)));
+                status.textContent = 'Не удалось подключиться к game.dagstudio.ru. Проверьте VPN, мобильный интернет или Wi-Fi. Следующая проверка через ' + Math.ceil(delay/1000) + ' сек.';
+                timerId = setTimeout(checkConnection, delay);
+            }
+        }
+        image.onload = () => done(true);
+        image.onerror = () => done(false);
+        timeoutId = setTimeout(() => done(false), 9000);
+        image.src = site + 'assets/images/favicon-32x32.png?network-check=' + Date.now();
+    }
+    button.addEventListener('click', checkConnection);
+    window.addEventListener('online', () => { if (!document.hidden) checkConnection(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkConnection(); });
+    checkConnection();
+})();
+</script></body></html>
