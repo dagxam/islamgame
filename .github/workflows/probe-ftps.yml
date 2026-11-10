@@ -1,4 +1,4 @@
-name: Diagnose FTPS site root (read-only)
+name: Diagnose FTP site root (read-only)
 
 on:
   push:
@@ -38,16 +38,15 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq lftp
-      - name: Verify game marker files through FTPS
+      - name: Verify game marker files through FTP
         shell: bash
         run: |
           set -euo pipefail
           FTP_PORT="${FTP_PORT:-21}"
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-force yes
-          set ftp:ssl-protect-data yes
-          set ssl:verify-certificate yes
+          set ftp:ssl-allow no
+          # WARNING: plain FTP transmits credentials and traffic without encryption
           set ftp:passive-mode yes
           set net:max-retries 2
           set net:timeout 30
@@ -57,4 +56,4 @@ jobs:
           cls -1 "$FTP_SERVER_DIR/data/leaderboard.json"
           bye
           LFTP
-          echo "FTPS site root verified by four game marker files. No files were changed."
+          echo "FTP site root verified by four game marker files. No files were changed."
