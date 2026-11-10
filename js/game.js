@@ -11,6 +11,11 @@ let timerInterval = null;
 let busy = false;
 let finished = false;
 let generation = 0;
+let recoveryTimer = null;
+let resyncInFlight = false;
+let syncAfterBusy = false;
+let nextFinishPoll = 0;
+let finishFailures = 0;
 
 const ui = {
     num: document.getElementById('ui-question-num'),
@@ -30,15 +35,28 @@ export function initGame() {
         if (oldSession) api('abandon', { session: oldSession }).catch(() => {});
     });
     document.getElementById('btn-skip-question').addEventListener('click', () => answer(null));
+    document.getElementById('btn-network-retry')?.addEventListener('click', () => recoverState());
+    window.addEventListener('online', () => { if (session && !finished) queueRecover(0); });
+    window.addEventListener('focus', () => { if (session && !finished) queueRecover(100); });
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && session && !finished) queueRecover(100);
+    });
 }
 
 function stopGame() {
     generation++;
     if (timerInterval) clearInterval(timerInterval);
+    if (recoveryTimer) clearTimeout(recoveryTimer);
+    recoveryTimer = null;
     timerInterval = null;
     session = null;
     finished = true;
     busy = false;
+    resyncInFlight = false;
+    syncAfterBusy = false;
+    nextFinishPoll = 0;
+    finishFailures = 0;
+    setConnectionNotice(false);
 }
 
 export async function startGame(name) {
@@ -55,6 +73,7 @@ export async function startGame(name) {
         nextQuestion = data.question;
         finished = false;
         busy = false;
+        setConnectionNotice(false);
         ui.score.textContent = '🌙 0';
         updateClock();
         timerInterval = setInterval(updateClock, 150);
@@ -72,7 +91,7 @@ function updateClock() {
     const ms = Math.max(0, deadline - performance.now());
     ui.timer.textContent = Math.ceil(ms / 1000);
     ui.progress.style.width = `${100 * ms / (maxTime * 1000)}%`;
-    if (ms === 0 && !busy) pollFinish();
+    if (ms === 0 && !busy && !resyncInFlight && performance.now() >= nextFinishPoll) pollFinish();
 }
 
 function showQuestion(q) {
@@ -122,20 +141,94 @@ async function answer(selected) {
         document.getElementById('btn-skip-question').disabled = false;
         if (performance.now() >= deadline) { pollFinish(); return; }
         showQuestion(nextQuestion);
+        setConnectionNotice(false);
+        if (syncAfterBusy) {
+            syncAfterBusy = false;
+            queueRecover(0);
+        }
     } catch (err) {
         if (mine !== generation) return;
         busy = false;
+        if (err.status === 403 || err.status === 401) {
+            stopGame();
+            showScreen('screen-menu');
+            showNotification(err.message);
+            return;
+        }
+        // The server may have accepted this answer before the VPN dropped.
+        // Ask for the authoritative cursor instead of replaying the POST.
+        setConnectionNotice(true, err.message);
+        await recoverState();
+    }
+}
+
+function setConnectionNotice(visible, message = '') {
+    const bar = document.getElementById('game-network');
+    if (!bar) return;
+    bar.hidden = !visible;
+    if (visible) {
+        const label = document.getElementById('game-network-text');
+        if (label) label.textContent = message || 'Соединение нестабильно. Восстанавливаем игру…';
+    }
+}
+
+function queueRecover(delay = 2800) {
+    if (!session || finished) return;
+    if (recoveryTimer) clearTimeout(recoveryTimer);
+    recoveryTimer = setTimeout(() => {
+        recoveryTimer = null;
+        recoverState();
+    }, delay);
+}
+
+async function recoverState() {
+    if (!session || finished) return;
+    if (busy || pollInFlight) { syncAfterBusy = true; return; }
+    if (resyncInFlight) return;
+    resyncInFlight = true;
+    const mine = generation;
+    const oldSession = session;
+    try {
+        const res = await api('status', { session: oldSession });
+        if (mine !== generation) return;
+        if (res.finished) { renderResult(res); return; }
+        deadline = performance.now() + Math.max(0, Number(res.remainingMs) || 0);
+        if (Number.isFinite(res.score)) ui.score.textContent = `🌙 ${res.score}`;
+        if (res.question) {
+            nextQuestion = res.question;
+            showQuestion(res.question);
+        }
         document.getElementById('btn-skip-question').disabled = false;
-        showNotification(err.message);
-        if (performance.now() >= deadline) pollFinish();
-        else ui.answers.querySelectorAll('button').forEach(b => b.disabled = false);
+        ui.answers.querySelectorAll('button').forEach(b => b.disabled = false);
+        nextFinishPoll = 0;
+        finishFailures = 0;
+        setConnectionNotice(false);
+    } catch (err) {
+        if (mine !== generation) return;
+        if (err.status === 401 || err.status === 403 || err.status === 404) {
+            stopGame();
+            showScreen('screen-menu');
+            showNotification(err.message);
+            return;
+        }
+        setConnectionNotice(true, err.message);
+        queueRecover(3500);
+    } finally {
+        if (mine === generation) {
+            resyncInFlight = false;
+            if (syncAfterBusy && !busy) {
+                syncAfterBusy = false;
+                queueRecover(100);
+            }
+        }
     }
 }
 
 let pollInFlight = false;
 async function pollFinish() {
-    if (finished || !session || pollInFlight) return;
+    if (finished || !session || pollInFlight || resyncInFlight || performance.now() < nextFinishPoll) return;
     pollInFlight = true;
+    nextFinishPoll = performance.now() + 1300;
     const mine = generation;
     const s = session;
     try {
@@ -143,8 +236,20 @@ async function pollFinish() {
         if (mine !== generation) return;
         if (res.finished) { renderResult(res); return; }
         deadline = performance.now() + res.remainingMs;
+        finishFailures = 0;
+        setConnectionNotice(false);
     } catch (err) {
-        if (mine === generation) showNotification(err.message);
+        if (mine === generation) {
+            if (err.status === 401 || err.status === 403 || err.status === 404) {
+                stopGame();
+                showScreen('screen-menu');
+                showNotification(err.message);
+                return;
+            }
+            setConnectionNotice(true, err.message);
+            finishFailures++;
+            nextFinishPoll = performance.now() + Math.min(12000, 1600 * (2 ** Math.min(3, finishFailures)));
+        }
     } finally { pollInFlight = false; }
 }
 
