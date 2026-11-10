@@ -32,7 +32,7 @@ try {
       await page.locator('#screen-settings.active').waitFor({timeout:10000});
       await verifyScreen(page,name,'settings');
       await page.screenshot({path:`mobile-layout-shots/${name}-settings.png`});
-      await page.locator('#setting-theme').check({force:true});
+      await page.locator('#setting-theme').locator('xpath=..').click();
       const palette = await page.evaluate(() => ({
         theme: document.documentElement.dataset.theme,
         background: getComputedStyle(document.documentElement).getPropertyValue('--bg-dark').trim()
