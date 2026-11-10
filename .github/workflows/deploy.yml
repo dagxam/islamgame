@@ -44,6 +44,7 @@ jobs:
                                 f'<meta name="quiz-build" content="{build}">')
           markup=re.sub(r'css/style\.css\?v=[^"]+', f'css/style.css?v={build}', markup)
           markup=re.sub(r'js/app\.js\?v=[^"]+', f'js/app.js?v={build}', markup)
+          markup=re.sub(r'js/bootstrap\\.js\\?v=[^"]+',f'js/bootstrap.js?v={build}',markup)
           html.write_text(markup)
           worker=Path('service-worker.js')
           text=worker.read_text()

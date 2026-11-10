@@ -10,6 +10,7 @@ const CORE = [
   './js/settings_new.js',
   './js/leaderboard_new.js',
   './js/updates.js',
+  './js/bootstrap.js',
   './assets/images/main-logo.webp'
 ];
 self.addEventListener('message', (event) => {

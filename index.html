@@ -9,7 +9,7 @@
 
     <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Ислам Квиз">
     <meta name="theme-color" content="#070b0a">
     <meta name="quiz-build" content="development">
@@ -21,9 +21,16 @@
 <body>
     <div id="notification-container"></div>
 
-    <section id="screen-loading" class="screen active">
-        <div class="loader"></div>
-        <h2 style="color: var(--copper-light);">Загрузка...</h2>
+    <section id="screen-loading" class="screen active" aria-label="Загрузка игры">
+        <div class="loading-content">
+            <div class="loader" aria-hidden="true"></div>
+            <h2 style="color: var(--copper-light);">Загрузка...</h2>
+            <div id="loading-recovery" class="loading-recovery" role="status" aria-live="polite">
+                <p id="loading-recovery-text">Если игра долго загружается, проверьте подключение или VPN.</p>
+                <a class="loading-retry" href="./index.html?retry=1" id="btn-loading-retry">Повторить загрузку</a>
+                <button type="button" id="btn-loading-fix-cache" hidden>Обновить файлы игры</button>
+            </div>
+        </div>
     </section>
 
     <!-- Главное меню -->
@@ -209,6 +216,8 @@
         </section>
     </div>
 
+    <!-- This classic bootstrap remains available when ES modules cannot load. -->
+    <script defer src="js/bootstrap.js?v=1300"></script>
     <!-- Принудительно сбрасываем кэш JS (v=999) -->
     <script type="module" src="js/app.js?v=1300"></script>
 </body>

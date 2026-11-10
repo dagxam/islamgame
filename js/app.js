@@ -35,25 +35,21 @@ export function showNotification(message) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Static UI fallback when a VPN temporarily disconnects.
-    // API, admin and private data never go through the service-worker cache.
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
-    }
-    applySettings(); 
-    initMenu();
-    initSettings();
-    initGame();
-    initLeaderboard();
-    initUpdates();
-
-    UI.navBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            showScreen('screen-menu');
-        });
-    });
-
-    setTimeout(() => {
+    try {
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+            navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+        }
+        applySettings();
+        initMenu();
+        initSettings();
+        initGame();
+        initLeaderboard();
+        initUpdates();
+        UI.navBtns.forEach(btn => btn.addEventListener('click', () => showScreen('screen-menu')));
         showScreen('screen-menu');
-    }, 1000);
+        window.quizBootReady?.();
+    } catch (error) {
+        console.error('Failed to initialize quiz:', error);
+        window.quizBootFailed?.();
+    }
 });
