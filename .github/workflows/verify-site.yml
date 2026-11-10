@@ -1,0 +1,42 @@
+name: Verify live game (read-only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check homepage and public config
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --silent --show-error --fail --location --max-time 25 --retry 2 \
+            https://game.dagstudio.ru/ -o /tmp/game-home.html
+          grep -q 'id="btn-play"' /tmp/game-home.html
+          curl --silent --show-error --fail --max-time 25 --retry 2 \
+            "https://game.dagstudio.ru/api.php?action=config" -o /tmp/game-config.json
+          python3 - <<'PY'
+          import json
+          with open('/tmp/game-config.json',encoding='utf-8') as f:
+              obj=json.load(f)
+          assert isinstance(obj.get('enabled'),bool)
+          assert isinstance(obj.get('allowedModes'),list)
+          assert all(v in (60,120,180) for v in obj['allowedModes'])
+          print("Homepage and API config are working")
+          PY
+      - name: Verify public question file does not expose answers
+        shell: bash
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /tmp/game-questions.json -w '%{http_code}' --max-time 25 \
+            https://game.dagstudio.ru/data/questions.json)
+          if [[ "$code" == "200" ]] && grep -Eiq '"correct"|"answer"' /tmp/game-questions.json; then
+            echo "::error::Public question file may expose correct answers."
+            exit 1
+          fi
+          echo "Public question file check passed (HTTP ${code})."
