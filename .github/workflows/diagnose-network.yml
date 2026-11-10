@@ -1,0 +1,53 @@
+name: Diagnose HTTPS and DNS reachability
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/diagnose-network.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check domain DNS and HTTPS response timing
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '=== DNS IPv4 ==='
+          getent ahostsv4 game.dagstudio.ru | head -n 4 || true
+          echo '=== DNS IPv6 (if supported) ==='
+          getent ahostsv6 game.dagstudio.ru | head -n 4 || true
+          echo '=== Endpoints over IPv4; milliseconds from curl ==='
+          failures=0
+          for path in / /index.html /js/app.js /js/api-client.js /assets/images/favicon-32x32.png '/api.php?action=config' '/api.php?action=profile'; do
+            printf 'Endpoint: %s\n' "$path"
+            for n in 1 2 3; do
+              if ! curl -4 --silent --show-error --output /dev/null \
+                --connect-timeout 8 --max-time 20 --retry 1 --retry-delay 1 \
+                --write-out 'HTTP %{http_code} | DNS %{time_namelookup}s | connect %{time_connect}s | TLS %{time_appconnect}s | TTFB %{time_starttransfer}s | total %{time_total}s | bytes %{size_download}\n' \
+                "https://game.dagstudio.ru$path"; then
+                failures=$((failures+1))
+              fi
+            done
+          done
+          echo "Total failed IPv4 requests: $failures"
+          if ((failures>0)); then
+            echo "::warning::Some requests failed from the GitHub-hosted runner; check network or server availability."
+          fi
+      - name: Optional IPv6 handshake
+        shell: bash
+        run: |
+          set +e
+          curl -6 --silent --show-error --connect-timeout 6 --max-time 12 \
+            -o /dev/null --write-out 'IPv6 homepage: HTTP %{http_code}, total %{time_total}s\n' \
+            'https://game.dagstudio.ru/'
+          code=$?
+          if ((code!=0)); then
+            echo "::notice::IPv6 unavailable from this runner or host. This alone is not a site failure."
+          fi
