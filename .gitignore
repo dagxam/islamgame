@@ -16,3 +16,9 @@
 *.tar.gz
 .DS_Store
 node_modules/
+
+# Generated mobile native projects and dependencies
+mobile/node_modules/
+mobile/android/
+mobile/ios/
+mobile/dist/

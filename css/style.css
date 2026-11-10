@@ -184,3 +184,12 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .screen, .btn, .answer-btn { transition: none !important; }
 }
+
+/* Public announcement configured by the administrator. */
+.public-announcement {
+  margin: 8px auto 12px; max-width: 450px;
+  padding: 12px 15px; border: 1px solid rgba(194,122,71,.55);
+  background: rgba(194,122,71,.11); border-radius: 12px;
+  color: var(--text-color); line-height: 1.5;
+  overflow-wrap: anywhere; text-align: center;
+}

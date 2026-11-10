@@ -3,12 +3,12 @@
   "short_name": "Ислам Квиз",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#00071c",
-  "theme_color": "#00071c",
+  "background_color": "#070b0a",
+  "theme_color": "#070b0a",
   "icons": [
     {
       "src": "assets/images/favicon.png",
-      "sizes": "32x32",
+      "sizes": "100x100",
       "type": "image/png"
     },
     {
@@ -17,9 +17,11 @@
       "type": "image/png"
     },
     {
-      "src": "assets/images/apple-touch-icon.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "assets/images/main-logo.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
     }
-  ]
+  ],
+  "orientation": "any"
 }
