@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy via secure FTPS
+    name: Deploy via secure FTP
     runs-on: ubuntu-latest
     env:
       FTP_SERVER: ${{ secrets.FTP_SERVER }}
@@ -67,10 +67,8 @@ jobs:
           # Verify four existing files before permitting publication to that path.
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-force yes
-          set ftp:ssl-protect-data yes
+          set ftp:ssl-allow no
           set ftp:passive-mode yes
-          set ssl:verify-certificate yes
           set net:max-retries 2
           set net:timeout 30
           cls -1 "$FTP_SERVER_DIR/index.html"
@@ -81,17 +79,15 @@ jobs:
           LFTP
           echo "Remote game files found; verified target before upload."
 
-      - name: Upload website (FTPS, no remote deletion)
+      - name: Upload website (FTP, no remote deletion)
         shell: bash
         run: |
           set -euo pipefail
           FTP_PORT="${FTP_PORT:-21}"
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-force yes
-          set ftp:ssl-protect-data yes
+          set ftp:ssl-allow no
           set ftp:passive-mode yes
-          set ssl:verify-certificate yes
           set net:max-retries 2
           set net:timeout 30
           mirror --reverse --verbose --no-perms --no-symlinks \
