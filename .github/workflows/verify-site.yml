@@ -91,3 +91,15 @@ jobs:
             exit 1
           fi
           echo "Leaderboard write blocked (HTTP ${code})."
+      - name: Verify live browser security headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSI --max-time 25 'https://game.dagstudio.ru/' -o /tmp/quiz-headers
+          for header in content-security-policy x-content-type-options x-frame-options; do
+            if ! grep -qi "^${header}:" /tmp/quiz-headers; then
+              echo "::error::Missing production response header: ${header}"
+              exit 1
+            fi
+          done
+          echo "Security headers verified on live website."
