@@ -3,7 +3,6 @@ name: Build signed iOS IPA
 on:
   push:
     paths:
-      - 'mobile/**'
       - '.github/workflows/build-ios.yml'
   workflow_dispatch:
     inputs:
@@ -70,6 +69,16 @@ jobs:
           npm install --no-audit --no-fund
           npx cap add ios
           npx cap sync ios
+      - name: Use Islam Quiz logo as iOS app icon
+        shell: bash
+        run: |
+          set -euo pipefail
+          ICON_DIR="mobile/ios/App/App/Assets.xcassets/AppIcon.appiconset"
+          test -d "$ICON_DIR"
+          find "$ICON_DIR" -type f -name '*.png' -print
+          # Capacitor uses a 1024px app-store icon.
+          TARGET="$ICON_DIR/AppIcon-512@2x.png"
+          sips -s format png -z 1024 1024 assets/images/main-logo.png --out "$TARGET"
       - name: Import signing identity and provisioning profile
         shell: bash
         run: |

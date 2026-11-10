@@ -44,3 +44,5 @@ API работает только по HTTPS. Результаты рассчи�
 В тестовом APK настроена онлайн-загрузка `https://game.dagstudio.ru`. APK запускается при наличии интернета; эта сборка предназначена для внутреннего тестирования на реальных Android, не для Google Play. `server.url` в Capacitor не рекомендуется для production; требуется отдельная полноценная локальная сборка фронтенда с безопасной авторизацией к API.
 
 Для iOS workflow проверяет необходимые Apple signing secrets до выделения macOS runner. Без Apple Team, Distribution .p12 и provisioning profile устанавливаемый IPA создать нельзя.
+
+Приложения используют фирменную квадратную иллюстрацию `assets/images/main-logo.png` как значок. В Android он подставляется в launcher manifest; в iOS — в Assets.xcassets после генерации Xcode-проекта.

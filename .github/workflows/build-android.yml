@@ -34,6 +34,21 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+      - name: Use Islam Quiz logo as Android launcher icon
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p mobile/android/app/src/main/res/drawable-nodpi
+          cp assets/images/main-logo.png mobile/android/app/src/main/res/drawable-nodpi/quiz_app_icon.png
+          python3 - <<'PY'
+          from pathlib import Path
+          path=Path('mobile/android/app/src/main/AndroidManifest.xml')
+          text=path.read_text()
+          assert 'android:icon="@mipmap/ic_launcher"' in text
+          text=text.replace('android:icon="@mipmap/ic_launcher"','android:icon="@drawable/quiz_app_icon"')
+          text=text.replace('android:roundIcon="@mipmap/ic_launcher_round"','android:roundIcon="@drawable/quiz_app_icon"')
+          path.write_text(text)
+          PY
       - name: Build installable debug APK
         working-directory: mobile/android
         run: |
