@@ -1,0 +1,37 @@
+name: Security integration tests (isolated)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'api.php'
+      - 'server/**'
+      - 'admin/**'
+      - 'tests/security-smoke.py'
+      - '.github/workflows/test-security.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      QUIZ_TEST_LOCAL_ONLY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax checks
+        run: |
+          set -euo pipefail
+          find . -type f -name '*.php' -not -path './data/private/*' -print0 | xargs -0 -n 1 php -l
+      - name: Start local PHP test server
+        run: |
+          php -S 127.0.0.1:8765 -t . > /tmp/islamquiz-local.log 2>&1 &
+          echo $! > /tmp/islamquiz-php-server.pid
+      - name: Verify scoring, tamper ban, admin login, questions and unban
+        run: python3 tests/security-smoke.py
+      - name: Show server errors when tests fail
+        if: failure()
+        run: tail -n 45 /tmp/islamquiz-local.log
