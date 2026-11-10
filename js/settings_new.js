@@ -53,6 +53,9 @@ export function initSettings() {
 
     soundChk.checked = settings.sound; musicChk.checked = settings.music;
     themeChk.checked = settings.theme === 'light'; fullChk.checked = settings.fullscreen;
+    if (typeof document.documentElement.requestFullscreen !== 'function' && fullChk.closest('.setting-row')) {
+        fullChk.closest('.setting-row').hidden = true;
+    }
 
     // Инициализация кнопок времени
     const timeBtns = document.querySelectorAll('.time-set-btn');
@@ -142,8 +145,17 @@ export function applySettings() {
     if (themeMeta) themeMeta.setAttribute('content', settings.theme === 'light' ? '#f7f2e9' : '#070b0a');
     const bgMusic = document.getElementById('sfx-bg');
     if (bgMusic) { if (settings.music) { bgMusic.volume = 0.3; bgMusic.play().catch(() => {}); } else { bgMusic.pause(); } }
-    if (settings.fullscreen && !document.fullscreenElement) { document.documentElement.requestFullscreen().catch(() => {}); } 
-    else if (!settings.fullscreen && document.fullscreenElement) { document.exitFullscreen().catch(() => {}); }
+    // iOS Safari / Home Screen mode can lack the Fullscreen API entirely.
+    // Never prevent the whole game from booting because a saved setting is true.
+    if (settings.fullscreen && !document.fullscreenElement && typeof document.documentElement.requestFullscreen === 'function') {
+        try {
+            Promise.resolve(document.documentElement.requestFullscreen()).catch(() => {});
+        } catch { /* Browser does not support entering fullscreen in this context. */ }
+    } else if (!settings.fullscreen && document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+        try {
+            Promise.resolve(document.exitFullscreen()).catch(() => {});
+        } catch { /* Fullscreen exit is not available. */ }
+    }
 }
 
 export function playSound(id) {
