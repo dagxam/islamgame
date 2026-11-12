@@ -66,6 +66,15 @@ for (const [label, engine] of [['Safari WebKit',webkit],['Chromium',chromium]]) 
     if(!await broken.locator('#btn-loading-retry').isVisible())
       throw new Error('The offline recovery retry is hidden');
     console.log('PASS '+label+' VPN blocked module shows recovery instead of infinite spinner');
+    await broken.evaluate(() => localStorage.setItem('quiz_playerName','PreservedLocalProfile'));
+    await broken.locator('#btn-loading-fix-cache').click();
+    await broken.locator('#loading-recovery-text').filter({
+      hasText:'Кэш сохранён'
+    }).waitFor({timeout:10000});
+    const preserved=await broken.evaluate(()=>localStorage.getItem('quiz_playerName'));
+    if(preserved!=='PreservedLocalProfile')
+      throw new Error('Cache repair erased the saved player name');
+    console.log('PASS '+label+' failed repair preserves player data and cached resources');
     await broken.unroute('**/js/menu.js');
     await broken.locator('#btn-loading-retry').click();
     await broken.locator('#screen-menu.active').waitFor({timeout:15000});
