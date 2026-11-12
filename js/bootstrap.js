@@ -29,6 +29,26 @@
   var repair=document.getElementById('btn-loading-fix-cache');
   if(repair) repair.addEventListener('click',async function(){
     repair.disabled=true;
+    repair.textContent='Проверяем доступ к серверу…';
+    // Never erase the only cached playable shell during an unreachable VPN.
+    // version.json is never intercepted or cached by the game's service worker.
+    var checked;
+    var controller=new AbortController();
+    var networkTimeout=setTimeout(function(){controller.abort();},8000);
+    try {
+      var response=await fetch('./version.json?repair='+Date.now(),{
+        cache:'no-store',credentials:'same-origin',signal:controller.signal
+      });
+      if(!response.ok) throw new Error('HTTP '+response.status);
+      checked=await response.json();
+      if(!checked || !/^[a-f0-9]{12}$/.test(checked.build)) throw new Error('Неверный ответ сервера');
+    } catch(err) {
+      clearTimeout(networkTimeout);
+      repair.disabled=false;
+      repair.textContent='Обновить файлы игры';
+      show('Сервер недоступен через это подключение или VPN. Кэш сохранён. Проверьте сеть и повторите попытку.');
+      return;
+    } finally {clearTimeout(networkTimeout);}
     repair.textContent='Восстанавливаем файлы…';
     try {
       if('serviceWorker' in navigator){
