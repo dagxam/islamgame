@@ -1,0 +1,25 @@
+name: Diagnose production iPhone loading (read-only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/live-ios-diagnostic.mjs'
+      - '.github/workflows/diagnose-live-ios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Safari WebKit and Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps webkit chromium
+      - name: Open actual live website without saving game data
+        run: node tests/live-ios-diagnostic.mjs
