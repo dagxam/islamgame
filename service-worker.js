@@ -19,7 +19,7 @@ self.addEventListener('message', (event) => {
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await Promise.allSettled(CORE.map(path => cache.add(new Request(path, {cache:'reload'}))));
+    await Promise.all(CORE.map(path => cache.add(new Request(path, {cache:'reload'}))));
     await self.skipWaiting();
   })());
 });

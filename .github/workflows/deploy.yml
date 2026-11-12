@@ -29,6 +29,21 @@ jobs:
         with:
           fetch-depth: 2
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Bundle game JavaScript for reliable iPhone loading
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes esbuild@0.28.2 js/app.js \
+            --bundle --platform=browser --format=iife --target=safari15 \
+            --charset=utf8 --minify --outfile=js/game.bundle.js
+          node --check js/game.bundle.js
+          test "$(wc -c < js/game.bundle.js)" -gt 1000
+          echo "Production game now loads one JavaScript bundle instead of many module requests."
+
       - name: Stamp deployed build and cache-busting asset URLs
         shell: bash
         run: |
@@ -43,15 +58,19 @@ jobs:
           markup=markup.replace('<meta name="quiz-build" content="development">',
                                 f'<meta name="quiz-build" content="{build}">')
           markup=re.sub(r'css/style\.css\?v=[^"]+', f'css/style.css?v={build}', markup)
-          markup=re.sub(r'js/app\.js\?v=[^"]+', f'js/app.js?v={build}', markup)
-          markup=re.sub(r'js/bootstrap\\.js\\?v=[^"]+',f'js/bootstrap.js?v={build}',markup)
+          marker='<script type="module" src="js/app.js?v=1300"></script>'
+          assert marker in markup, 'Expected original game application tag'
+          markup=markup.replace(marker, f'<script defer src="js/game.bundle.js?v={build}"></script>')
+          markup=markup.replace('js/bootstrap.js?v=1300', f'js/bootstrap.js?v={build}')
           html.write_text(markup)
           worker=Path('service-worker.js')
           text=worker.read_text()
           assert "'islamquiz-static-commit-placeholder'" in text
           text=text.replace("'islamquiz-static-commit-placeholder'",f"'islamquiz-static-{build}'")
           text=re.sub(r'\./css/style\.css\?v=[^\']+', f'./css/style.css?v={build}', text)
-          text=re.sub(r'\./js/app\.js\?v=[^\']+', f'./js/app.js?v={build}', text)
+          text=re.sub(r'\./js/app\.js\?v=[^\']+', f'./js/game.bundle.js?v={build}', text)
+          # Production bundle already contains all imported modules.
+          text=re.sub(r"(?m)^\s*'\./js/(?:menu|settings_new|game|leaderboard_new|updates|api-client)\.js',?\n", '', text)
           text=text.replace('bootstrap-version-placeholder',build)
           worker.write_text(text)
           Path('version.json').write_text(json.dumps({
