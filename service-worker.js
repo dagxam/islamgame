@@ -53,6 +53,12 @@ self.addEventListener('fetch', (event) => {
   if (!isHome && !validStatic(path)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
+    // Immutable release files are safe to read from cache immediately, even
+    // when a VPN delays DNS/HTTPS. Their filenames include the build hash.
+    if (/^\/(?:js\/(?:game\.bundle|bootstrap)\.[a-f0-9]{12}\.js|css\/style\.[a-f0-9]{12}\.css)$/.test(path)) {
+      const existing = await cache.match(request);
+      if (existing) return existing;
+    }
     if (path.startsWith('/assets/images/')) {
       const cached = await cache.match(request);
       if (cached) {

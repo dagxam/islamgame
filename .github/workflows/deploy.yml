@@ -57,21 +57,31 @@ jobs:
           assert '<meta name="quiz-build" content="development">' in markup
           markup=markup.replace('<meta name="quiz-build" content="development">',
                                 f'<meta name="quiz-build" content="{build}">')
-          markup=re.sub(r'css/style\.css\?v=[^"]+', f'css/style.css?v={build}', markup)
+          # Keep distinct immutable files for every published revision.
+          import shutil
+          shutil.copy2('css/style.css', f'css/style.{build}.css')
+          shutil.copy2('js/bootstrap.js', f'js/bootstrap.{build}.js')
+          shutil.copy2('js/game.bundle.js', f'js/game.bundle.{build}.js')
+          Path('js/game.bundle.js').unlink()
+          markup=markup.replace('css/style.css?v=1300', f'css/style.{build}.css')
           marker='<script type="module" src="js/app.js?v=1300"></script>'
           assert marker in markup, 'Expected original game application tag'
-          markup=markup.replace(marker, f'<script defer src="js/game.bundle.js?v={build}"></script>')
-          markup=markup.replace('js/bootstrap.js?v=1300', f'js/bootstrap.js?v={build}')
+          markup=markup.replace(marker,f'<script defer src="js/game.bundle.{build}.js"></script>')
+          assert 'js/bootstrap.js?v=1300' in markup
+          markup=markup.replace('js/bootstrap.js?v=1300', f'js/bootstrap.{build}.js')
           html.write_text(markup)
           worker=Path('service-worker.js')
           text=worker.read_text()
           assert "'islamquiz-static-commit-placeholder'" in text
           text=text.replace("'islamquiz-static-commit-placeholder'",f"'islamquiz-static-{build}'")
-          text=re.sub(r'\./css/style\.css\?v=[^\']+', f'./css/style.css?v={build}', text)
-          text=re.sub(r'\./js/app\.js\?v=[^\']+', f'./js/game.bundle.js?v={build}', text)
-          # Production bundle already contains all imported modules.
+          assert "'./css/style.css?v=1300'" in text and "'./js/app.js?v=1300'" in text
+          text=text.replace("'./css/style.css?v=1300'",f"'./css/style.{build}.css'")
+          text=text.replace("'./js/app.js?v=1300'",f"'./js/game.bundle.{build}.js'")
+          text=text.replace("'./js/bootstrap.js?v=bootstrap-version-placeholder'",
+                            f"'./js/bootstrap.{build}.js'")
+          # Imported modules are already included in the single bundled asset.
           text=re.sub(r"(?m)^\s*'\./js/(?:menu|settings_new|game|leaderboard_new|updates|api-client)\.js',?\n", '', text)
-          text=text.replace('bootstrap-version-placeholder',build)
+          assert f"./js/game.bundle.{build}.js" in text
           worker.write_text(text)
           Path('version.json').write_text(json.dumps({
             'build':build,
@@ -159,6 +169,25 @@ jobs:
           LFTP
           echo "WebP logo uploaded before website HTML; PNG source kept as a fallback on server."
 
+      - name: Upload immutable CSS, bootstrap, and game bundle first
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD="${GITHUB_SHA:0:12}"
+          FTP_PORT="${FTP_PORT:-21}"
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
+          set cmd:fail-exit yes
+          set ftp:ssl-allow no
+          set ftp:passive-mode yes
+          set net:max-retries 2
+          set net:timeout 30
+          put "css/style.${BUILD}.css" -o "$FTP_SERVER_DIR/css/style.${BUILD}.css"
+          put "js/bootstrap.${BUILD}.js" -o "$FTP_SERVER_DIR/js/bootstrap.${BUILD}.js"
+          put "js/game.bundle.${BUILD}.js" -o "$FTP_SERVER_DIR/js/game.bundle.${BUILD}.js"
+          bye
+          LFTP
+          echo "Immutable release assets available before publishing index.html."
+
       - name: Upload website (FTP, no remote deletion)
         shell: bash
         run: |
@@ -237,6 +266,23 @@ jobs:
             ./assets "$FTP_SERVER_DIR/assets"
           bye
           LFTP
+
+      - name: Validate live production bundle and bootstrap before marking release healthy
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD="${GITHUB_SHA:0:12}"
+          for path in "js/game.bundle.${BUILD}.js" "js/bootstrap.${BUILD}.js" "css/style.${BUILD}.css"; do
+            curl --fail --silent --show-error --retry 2 --max-time 25 \
+              "https://game.dagstudio.ru/$path" -o "$RUNNER_TEMP/asset-check"
+            test -s "$RUNNER_TEMP/asset-check"
+            echo "Verified production asset: $path"
+          done
+          curl --fail --silent --show-error --retry 2 --max-time 25 \
+            "https://game.dagstudio.ru/index.html?build=${GITHUB_SHA}" -o "$RUNNER_TEMP/game-index"
+          grep -q "js/game.bundle.${BUILD}.js" "$RUNNER_TEMP/game-index"
+          grep -q "js/bootstrap.${BUILD}.js" "$RUNNER_TEMP/game-index"
+          echo "Public HTML points only to immutable release scripts."
 
       - name: Check published web update marker
         shell: bash
