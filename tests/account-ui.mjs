@@ -103,6 +103,19 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
     await create.locator('#input-name').fill(createdName);
     await create.locator('#register-username').fill(createdUser);
     await create.locator('#register-password').fill('long-account-pass-2026');
+    create.on('response',async resp=>{
+      if(resp.url().includes('action=register_account'))
+        console.log('TEST create account server response', resp.status(), (await resp.text()).slice(0,400));
+    });
+    const creating=await create.evaluate(()=>({
+      screen:document.getElementById('screen-register').dataset.registration,
+      user:document.getElementById('register-username').value,
+      passLength:document.getElementById('register-password').value.length,
+      name:document.getElementById('input-name').value,
+      hidden:document.getElementById('register-account-fields').hidden,
+      usernameDisabled:document.getElementById('register-username').disabled
+    }));
+    console.log('TEST create account form',JSON.stringify(creating));
     await create.locator('#btn-save-name').click();
     await create.locator('#screen-game.active').waitFor({timeout:12000});
     const createdProfile=await create.evaluate(async()=>{
