@@ -183,9 +183,10 @@
                 <button type="button" id="btn-check-update" class="btn" style="margin: 10px 0 0;">Проверить обновления</button>
             </div>
 
-            <div class="settings-block" id="install-app-block" style="display: none;">
-                <h3>Скачать игру</h3>
-                <button id="btn-install-app" class="btn primary" style="margin: 0; background: var(--correct); border-color: #2ecc71;">📱 Установить приложение</button>
+            <div class="settings-block" id="install-app-block" hidden>
+                <h3>Установить игру</h3>
+                <p class="account-help">Открывай игру с рабочего стола, как обычное приложение.</p>
+                <button id="btn-install-app" type="button" class="btn primary">📲 Установить игру</button>
             </div>
             <button class="btn btn-back primary" style="margin-top: 20px;">В главное меню</button>
         </div>
@@ -281,6 +282,24 @@
             </div>
         </section>
     </div>
+
+    <!-- Automatic PWA install offer, non-modal: the game menu stays usable. -->
+    <aside id="install-offer" class="install-offer" role="region" aria-label="Установить Ислам Квиз" hidden>
+        <button type="button" class="install-offer-close" id="install-offer-close"
+            aria-label="Закрыть предложение установки" title="Не сейчас">×</button>
+        <div class="install-offer-heading">
+            <span class="install-offer-symbol" aria-hidden="true">📲</span>
+            <div>
+                <strong id="install-offer-title">Установить Ислам Квиз</strong>
+                <p id="install-offer-intro">Играй прямо с главного экрана телефона.</p>
+            </div>
+        </div>
+        <div id="install-offer-guide" class="install-offer-guide" hidden></div>
+        <div class="install-offer-actions">
+            <button id="install-offer-action" type="button" class="btn primary">Установить</button>
+            <button id="install-offer-later" type="button" class="btn">Позже</button>
+        </div>
+    </aside>
 
     <!-- This classic bootstrap remains available when ES modules cannot load. -->
     <script defer src="js/bootstrap.js?v=1300"></script>
