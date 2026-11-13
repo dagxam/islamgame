@@ -313,5 +313,6 @@ jobs:
           print('PASS live WebP logo size:',len(blob),'bytes')
           PY
           curl --fail --silent --show-error --retry 2 --max-time 25 \
-            "https://game.dagstudio.ru/" | grep -q 'main-logo.webp'
+            "https://game.dagstudio.ru/" -o "$RUNNER_TEMP/homepage.html"
+          grep -q 'main-logo.webp' "$RUNNER_TEMP/homepage.html"
           echo "PASS live homepage references the optimized logo."
