@@ -3,7 +3,8 @@ import { initSettings, applySettings } from './settings_new.js';
 import { initGame } from './game.js';
 import { initLeaderboard } from './leaderboard_new.js';
 import { initUpdates } from './updates.js';
-import { initAccounts } from './accounts.js'; 
+import { initAccounts } from './accounts.js';
+import { initInstall } from './install.js'; 
 
 export const UI = {
     screens: document.querySelectorAll('.screen'),
@@ -49,6 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
         initAccounts();
         UI.navBtns.forEach(btn => btn.addEventListener('click', () => showScreen('screen-menu')));
         showScreen('screen-menu');
+        initInstall();
         window.quizBootReady?.();
     } catch (error) {
         console.error('Failed to initialize quiz:', error);
