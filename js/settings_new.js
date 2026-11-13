@@ -95,7 +95,8 @@ export function initSettings() {
             btnChangeName.disabled = true;
             try {
                 const avatar = localStorage.getItem('quiz_playerAvatar') || '🌙';
-                const response = await api('register', { name: newName, avatar });
+                const response = await api('account_profile', { name: newName, avatar });
+                document.dispatchEvent(new CustomEvent('quiz:profile-changed'));
                 localStorage.setItem('quiz_playerName', response.profile.name);
                 document.getElementById('input-change-name').value = '';
                 showNotification('Имя успешно изменено!');
@@ -131,7 +132,9 @@ export function initSettings() {
                 div.classList.add('selected');
                 localStorage.setItem('quiz_playerAvatar', av);
                 const name = localStorage.getItem('quiz_playerName');
-                if (name) api('register', { name, avatar: av }).catch(e => showNotification(e.message));
+                if (name) api('account_profile', { name, avatar: av })
+                    .then(() => document.dispatchEvent(new CustomEvent('quiz:profile-changed')))
+                    .catch(e => showNotification(e.message));
             });
             settingsAvatars.appendChild(div);
         });

@@ -28,6 +28,8 @@ try{
     await page.goto(root,{waitUntil:'domcontentloaded'});
     await page.locator('#screen-menu.active').waitFor({timeout:15000});
     await page.locator('#btn-play').click();
+    await page.locator('#screen-login.active').waitFor({timeout:15000});
+    await page.locator('#btn-play-guest').click();
     await page.locator('#screen-register.active').waitFor({timeout:15000});
     await page.locator('#input-name').fill('VPNBrowser');
     await page.locator('#btn-save-name').click();

@@ -294,6 +294,28 @@ if (array_intersect($forbidden,array_keys($input))) {
 }
 // Account binding preserves the existing anonymous player ID and all records.
 // No ranking or score is transferred by the client.
+if ($action === 'account_profile') {
+    $name=trim((string)($input['name']??''));
+    $avatar=(string)($input['avatar']??'🌙');
+    if (!preg_match('/\A[\p{L}\p{N} ._-]{1,15}\z/u',$name))
+        fail(422,'Имя: 1–15 букв, цифр или символов . _ -');
+    if (!in_array($avatar,AVATARS,true)) fail(422,'Недопустимый значок');
+    $profile=withState(static function (&$state) use($name,$avatar) {
+        $id=requirePlayer($state);
+        quizCheckBan($state,$id);
+        rateCheck($state,'profile-'.$id,40,3600);
+        foreach($state['players'] as $otherId=>$p) {
+            if($otherId!==$id && normalizeName((string)$p['name'])===normalizeName($name))
+                fail(409,'Это имя уже занято');
+        }
+        $state['players'][$id]['name']=$name;
+        $state['players'][$id]['avatar']=$avatar;
+        return ['name'=>$name,'avatar'=>$avatar,
+            'linked'=>isset($state['players'][$id]['passwordHash']),
+            'username'=>$state['players'][$id]['username']??null];
+    });
+    respond(['profile'=>$profile]);
+}
 if ($action === 'account_link') {
     $username = strtolower(trim((string)($input['username'] ?? '')));
     $password = $input['password'] ?? null;
