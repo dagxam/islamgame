@@ -404,3 +404,56 @@ html,body{min-height:100%;min-height:100dvh;}
 #account-bind-block[hidden], #account-linked-block[hidden] {
   display:none!important;
 }
+
+/* Compact game-menu controls: bronze, deep green, iPhone safe area. */
+#screen-menu .menu-compact {
+ display:grid;gap:13px;width:min(100%,390px);max-width:390px;
+ margin:0 auto;padding:0 8px;
+}
+#screen-menu .menu-profile-label {
+ background:rgba(188,128,71,.09);
+ border:1px solid rgba(202,151,92,.42);
+ border-radius:999px;padding:9px 16px;
+ font-size:.84rem;color:var(--text-color);line-height:1.4;
+ overflow-wrap:anywhere;text-align:center;
+}
+#screen-menu .menu-profile-label[hidden] {display:none!important;}
+#screen-menu .menu-main-play {
+ width:100%;min-height:62px;
+ border-radius:15px;font-weight:800;
+ letter-spacing:.015em;font-size:1.22rem;
+ box-shadow:0 9px 30px rgba(163,102,52,.2);
+}
+#screen-menu .menu-tools {display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+#screen-menu .menu-icon-button {
+ display:flex;align-items:center;justify-content:center;gap:10px;
+ min-height:53px;border:1px solid var(--copper);
+ background:var(--btn-bg);color:var(--text-color);
+ border-radius:13px;cursor:pointer;font:700 .94rem/1.2 system-ui;
+ padding:9px 12px;transition:transform .18s,border-color .18s;
+}
+#screen-menu .menu-icon-button:hover {transform:translateY(-2px);border-color:var(--copper-light);}
+#screen-menu .menu-icon-button span {font-size:1.35rem;}
+#screen-menu .menu-icon-button small {font-size:.87rem;font-weight:650;}
+#screen-login .account-choices {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;}
+#screen-login .account-choices button {margin:0;font-size:.92rem;min-height:51px;padding:10px;}
+#screen-login .account-guest-btn {border-color:var(--copper);background:transparent;}
+#screen-login .account-login-note {font-size:.83rem;line-height:1.45;margin-top:17px;}
+#screen-register .register-account-fields {display:grid;gap:7px;margin:10px 0;}
+#screen-register .register-account-fields[hidden] {display:none!important;}
+#screen-register .register-account-fields .field-label {margin:6px 0 0;}
+#screen-register .register-account-fields input {
+ min-height:46px;width:100%;box-sizing:border-box;
+ background:var(--btn-bg);color:var(--text-color);
+ border:1px solid var(--copper);border-radius:9px;padding:11px;font:inherit;
+}
+#screen-register .register-account-fields .register-hint {margin:5px 0;}
+#res-guest-note[hidden] {display:none!important;}
+[data-theme="light"] #screen-menu .menu-icon-button {background:#fffaf2;border-color:#b18553;}
+[data-theme="light"] #screen-login .account-guest-btn {color:#5d412d;background:#f8ede0;}
+@media(max-width:370px) {
+ #screen-menu .menu-tools {gap:8px;}
+ #screen-menu .menu-icon-button {flex-direction:column;gap:2px;}
+ #screen-login .account-choices {grid-template-columns:1fr;}
+ #screen-menu .menu-compact {gap:10px;}
+}

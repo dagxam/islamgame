@@ -32,30 +32,36 @@ export function initMenu() {
         btnPlay.disabled = true;
         try {
             const response = await api('profile');
-            if (response.profile) {
-                document.getElementById('btn-menu-login').hidden = !!response.profile.linked;
-                localStorage.setItem('quiz_playerName', response.profile.name);
-                localStorage.setItem('quiz_playerAvatar', response.profile.avatar);
+            if (response.profile?.linked) {
                 await startGame(response.profile.name);
             } else {
-                inputName.value = localStorage.getItem('quiz_playerName') || '';
-                const saved = localStorage.getItem('quiz_playerAvatar') || '🌙';
-                const avatar = [...document.querySelectorAll('#register-avatars .avatar-item')].find(x => x.dataset.avatar === saved);
-                if (avatar) avatar.click();
-                showScreen('screen-register');
-                inputName.focus();
+                document.dispatchEvent(new CustomEvent('quiz:open-login', {detail:{autoPlay:true}}));
             }
-        } catch (error) { showNotification(error.message); }
-        finally { btnPlay.disabled = false; }
+        } catch (error) {
+            // The login screen remains usable even after temporary network errors.
+            showNotification(error.message);
+            document.dispatchEvent(new CustomEvent('quiz:open-login', {detail:{autoPlay:true}}));
+        } finally { btnPlay.disabled = false; }
     });
     inputName.addEventListener('keydown', e => { if (e.key === 'Enter') btnSaveName.click(); });
     btnSaveName.addEventListener('click', async () => {
         btnSaveName.disabled = true;
         try {
-            const response = await api('register', { name: inputName.value.trim(), avatar: selectedAvatar });
+            const linked = document.getElementById('screen-register').dataset.registration === 'account';
+            const data = { name: inputName.value.trim(), avatar: selectedAvatar };
+            if (linked) {
+                data.username = document.getElementById('register-username').value.trim().toLowerCase();
+                data.password = document.getElementById('register-password').value;
+            }
+            const response = await api(linked ? 'register_account' : 'register', data);
+            if (linked) {
+                document.getElementById('register-password').value = '';
+                localStorage.setItem('quiz_account_username', response.profile.username);
+            }
             const { name, avatar } = response.profile;
             localStorage.setItem('quiz_playerName', name);
             localStorage.setItem('quiz_playerAvatar', avatar);
+            document.dispatchEvent(new CustomEvent('quiz:profile-changed'));
             await startGame(name);
         } catch (error) { showNotification(error.message); }
         finally { btnSaveName.disabled = false; }
