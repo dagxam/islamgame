@@ -76,6 +76,56 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
       throw Error(tag+' first device was logged out');
     console.log('PASS '+tag+' mobile login, invalid password, device-only logout');
     await ctx2.close(); await ctx1.close();
+
+    // Verify the streamlined Play -> login/create-account -> game journey.
+    const createCtx=await browser.newContext({
+      viewport:{width:375,height:812},isMobile:true,hasTouch:true,serviceWorkers:'block'
+    });
+    const create=await createCtx.newPage();
+    await create.goto(root,{waitUntil:'domcontentloaded'});
+    await create.locator('#screen-menu.active').waitFor();
+    if(await create.locator('#btn-menu-login').count()!==0)
+      throw Error(tag+' obsolete menu login button still exists');
+    await create.locator('#btn-play').click();
+    await create.locator('#screen-login.active').waitFor();
+    await create.locator('#btn-create-account').click();
+    await create.locator('#screen-register.active').waitFor();
+    if(await create.locator('#register-account-fields').isHidden())
+      throw Error(tag+' account creation fields are hidden');
+    const createdName='New'+tag;
+    const createdUser='create_'+tag+'_2026';
+    await create.locator('#input-name').fill(createdName);
+    await create.locator('#register-username').fill(createdUser);
+    await create.locator('#register-password').fill('long-account-pass-2026');
+    await create.locator('#btn-save-name').click();
+    await create.locator('#screen-game.active').waitFor({timeout:12000});
+    const createdProfile=await create.evaluate(async()=>{
+      const r=await fetch('/api.php?action=profile',{credentials:'same-origin'});
+      return r.json();
+    });
+    if(!createdProfile.profile.linked||createdProfile.profile.username!==createdUser)
+      throw Error(tag+' create-account did not save login');
+    console.log('PASS '+tag+' Play opens login with one-step account creation');
+    await createCtx.close();
+
+    // Guest sign-up must not require password and must never be publicly ranked.
+    const guestCtx=await browser.newContext({
+      viewport:{width:320,height:650},isMobile:true,hasTouch:true,serviceWorkers:'block'
+    });
+    const guest=await guestCtx.newPage();
+    await guest.goto(root,{waitUntil:'domcontentloaded'});
+    await guest.locator('#screen-menu.active').waitFor();
+    await guest.locator('#btn-play').click();
+    await guest.locator('#screen-login.active').waitFor();
+    await guest.locator('#btn-play-guest').click();
+    await guest.locator('#screen-register.active').waitFor();
+    if(!await guest.locator('#register-account-fields').isHidden())
+      throw Error(tag+' guest flow requires a password');
+    await guest.locator('#input-name').fill('Guest'+tag);
+    await guest.locator('#btn-save-name').click();
+    await guest.locator('#screen-game.active').waitFor({timeout:12000});
+    console.log('PASS '+tag+' guest can play without login and password');
+    await guestCtx.close();
   } finally {await browser.close();}
 }
 console.log('ALL account UI tests passed');
