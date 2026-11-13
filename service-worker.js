@@ -3,7 +3,7 @@ const CACHE = 'islamquiz-static-commit-placeholder';
 const CORE = [
   './index.html',
   './css/style.css?v=1300',
-  './js/app.js?v=1300',
+  './js/app.js',
   './js/api-client.js',
   './js/game.js',
   './js/menu.js',

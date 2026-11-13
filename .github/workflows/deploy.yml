@@ -64,7 +64,7 @@ jobs:
           shutil.copy2('js/game.bundle.js', f'js/game.bundle.{build}.js')
           Path('js/game.bundle.js').unlink()
           markup=markup.replace('css/style.css?v=1300', f'css/style.{build}.css')
-          marker='<script type="module" src="js/app.js?v=1300"></script>'
+          marker='<script type="module" src="js/app.js"></script>'
           assert marker in markup, 'Expected original game application tag'
           markup=markup.replace(marker,f'<script defer src="js/game.bundle.{build}.js"></script>')
           assert 'js/bootstrap.js?v=1300' in markup
@@ -74,9 +74,9 @@ jobs:
           text=worker.read_text()
           assert "'islamquiz-static-commit-placeholder'" in text
           text=text.replace("'islamquiz-static-commit-placeholder'",f"'islamquiz-static-{build}'")
-          assert "'./css/style.css?v=1300'" in text and "'./js/app.js?v=1300'" in text
+          assert "'./css/style.css?v=1300'" in text and "'./js/app.js'" in text
           text=text.replace("'./css/style.css?v=1300'",f"'./css/style.{build}.css'")
-          text=text.replace("'./js/app.js?v=1300'",f"'./js/game.bundle.{build}.js'")
+          text=text.replace("'./js/app.js'",f"'./js/game.bundle.{build}.js'")
           text=text.replace("'./js/bootstrap.js?v=bootstrap-version-placeholder'",
                             f"'./js/bootstrap.{build}.js'")
           # Imported modules are already included in the single bundled asset.
