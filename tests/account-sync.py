@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Never touches production: isolated account migration/sync integration tests."""
+import http.cookiejar,json,os,time,urllib.request,urllib.error
+from pathlib import Path
+assert os.environ.get("QUIZ_TEST_LOCAL_ONLY")=="1"
+ROOT="http://127.0.0.1:8765"
+def new_device():
+    return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+def send(device,action,data=None):
+    headers={"Origin":ROOT,"Referer":ROOT+"/"}
+    body=None
+    if data is not None:
+        body=json.dumps(data,ensure_ascii=False).encode()
+        headers["Content-Type"]="application/json"
+    req=urllib.request.Request(ROOT+"/api.php?action="+action,data=body,headers=headers)
+    try:
+        with device.open(req,timeout=10) as r:return r.status,json.loads(r.read().decode())
+    except urllib.error.HTTPError as error:
+        return error.code,json.loads(error.read().decode())
+def ok(cond,desc):
+    if not cond:raise AssertionError(desc)
+for _ in range(20):
+    try:
+        if send(new_device(),"config")[0]==200:break
+    except Exception:time.sleep(.2)
+else:raise AssertionError("Local game API did not start")
+a=new_device()
+s,registered=send(a,"register",{"name":"AccountTest","avatar":"🌙"})
+ok(s==200,"Initial guest registration")
+s,profile=send(a,"profile")
+ok(s==200 and not profile["profile"]["linked"],"Existing guest profile must work without password")
+s,started=send(a,"start",{"timeMode":60})
+ok(s==200,"Guest may play")
+sid=started["session"]
+# Finish a genuine server session; do not fabricate a score from client.
+guard="<?php http_response_code(404); exit; ?>\n"
+path=Path("data/private/state.php")
+state=json.loads(path.read_text()[len(guard):])
+pid=next(k for k,v in state["players"].items() if v["name"]=="AccountTest")
+state["sessions"][sid]["expires"]=time.time()-1
+path.write_text(guard+json.dumps(state,ensure_ascii=False))
+s,finished=send(a,"status",{"session":sid})
+ok(s==200 and finished["finished"],"Guest game finished")
+state=json.loads(path.read_text()[len(guard):])
+prior_games=state["leaderboard"][pid]["games"]
+ok(prior_games==1,"Guest ranking recorded")
+print("PASS anonymous game and stored ranking are preserved")
+username="account_test_2026"
+password="correct-horse-battery-quiz-2026"
+s,linked=send(a,"account_link",{"username":username,"password":password})
+ok(s==200 and linked["profile"]["linked"],"Cannot link existing anonymous player")
+s,existing=send(a,"profile")
+ok(s==200 and existing["profile"]["username"]==username,"Binding missing on original device")
+s,duplicate=send(a,"account_link",{"username":"other_name","password":password})
+ok(s==409,"Already linked account could be overwritten")
+state=json.loads(path.read_text()[len(guard):])
+ok(pid in state["players"] and state["leaderboard"][pid]["games"]==prior_games,"Account binding reset rating")
+ok("passwordHash" in state["players"][pid] and "password" not in state["players"][pid],"Plaintext password stored")
+print("PASS existing profile linked without losing player identity or ranking")
+b=new_device()
+s,wanted=send(b,"account_login",{"username":username,"password":"incorrect-password-xyz"})
+ok(s==401,"Wrong password should be rejected")
+s,wanted=send(b,"profile")
+ok(s==200 and wanted["profile"] is None,"Wrong-password request must not authenticate")
+s,logged=send(b,"account_login",{"username":username,"password":password})
+ok(s==200 and logged["profile"]["name"]=="AccountTest","Second-device login failed")
+s,pb=send(b,"profile")
+ok(s==200 and pb["profile"]["linked"] and pb["profile"]["avatar"]=="🌙","Second device did not recover profile")
+s,pa=send(a,"profile")
+ok(s==200 and pa["profile"]["username"]==username,"Second device invalidated original device")
+state=json.loads(path.read_text()[len(guard):])
+ok(state["leaderboard"][pid]["games"]==prior_games,"Login altered ranking")
+print("PASS two-device sign in preserves both sessions and existing records")
+s,logout=send(b,"account_logout",{})
+ok(s==200 and logout["ok"],"Logout failed")
+s,pa=send(a,"profile")
+ok(s==200 and pa["profile"]["name"]=="AccountTest","Logging out second device revoked first")
+s,pb=send(b,"profile")
+ok(s==200 and pb["profile"] is None,"Logout did not revoke current cookie")
+print("PASS per-device logout without deleting player")
+c=new_device()
+s,p=send(c,"register",{"name":"NewGuest","avatar":"📿"})
+ok(s==200,"New guest registration")
+s,p=send(c,"account_link",{"username":username,"password":"another-super-long-password"})
+ok(s==409,"Duplicate username was accepted")
+s,p=send(c,"profile")
+ok(s==200 and p["profile"]["name"]=="NewGuest","Account conflict damaged guest profile")
+print("PASS username uniqueness and no accidental profile merge")
+print("ALL account sync tests passed")

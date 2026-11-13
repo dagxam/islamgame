@@ -1,0 +1,32 @@
+name: Cross-device accounts (isolated)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'api.php'
+      - 'js/accounts.js'
+      - 'tests/account-sync.py'
+      - '.github/workflows/test-accounts.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      QUIZ_TEST_LOCAL_ONLY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate PHP syntax
+        run: |
+          php -l api.php
+          find server/ -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Run isolated server
+        run: |
+          php -S 127.0.0.1:8765 -t . > /tmp/account-test-php.log 2>&1 &
+      - name: Test guest binding, wrong password, 2 devices, logout, ranking
+        run: python3 tests/account-sync.py
+      - name: Show errors if tests fail
+        if: failure()
+        run: tail -n 50 /tmp/account-test-php.log
