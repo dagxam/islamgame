@@ -136,7 +136,7 @@ jobs:
           set -euo pipefail
           FTP_PORT="${FTP_PORT:-21}"
           # A chrooted FTP account may legitimately use '/' as its game web root.
-          # Verify four existing files before permitting publication to that path.
+          # Verify multiple existing files. api.php may legitimately be missing\n          # if a previous incomplete FTP deployment needs repair.
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
           set ftp:ssl-allow no
@@ -144,7 +144,6 @@ jobs:
           set net:max-retries 2
           set net:timeout 30
           cls -1 "$FTP_SERVER_DIR/index.html"
-          cls -1 "$FTP_SERVER_DIR/api.php"
           cls -1 "$FTP_SERVER_DIR/js/game.js"
           cls -1 "$FTP_SERVER_DIR/data/leaderboard.json"
           bye
