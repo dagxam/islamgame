@@ -1,0 +1,33 @@
+name: Cross-device account UI (Safari and Android browser)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'js/accounts.js'
+      - 'index.html'
+      - 'css/style.css'
+      - 'tests/account-ui.mjs'
+      - '.github/workflows/test-account-ui.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browsers
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps webkit chromium
+      - name: Launch local game server
+        run: php -S 127.0.0.1:8765 -t . > /tmp/account-ui.log 2>&1 &
+      - name: Test account linking, login and logout on mobile viewports
+        run: node tests/account-ui.mjs
+      - name: Debug local errors on failure
+        if: failure()
+        run: tail -n 55 /tmp/account-ui.log
