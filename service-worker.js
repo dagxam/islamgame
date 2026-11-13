@@ -12,7 +12,9 @@ const CORE = [
   './js/updates.js',
   './js/accounts.js',
   './js/bootstrap.js?v=bootstrap-version-placeholder',
-  './assets/images/main-logo.webp'
+  './assets/images/main-logo.webp',
+  './assets/images/icon-192.png',
+  './assets/images/icon-512.png'
 ];
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
