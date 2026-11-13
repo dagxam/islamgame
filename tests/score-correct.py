@@ -53,6 +53,7 @@ check(status==200 and reg['profile']['linked'],'Linked player could not register
 state0=state()
 pid=next(pid for pid,p in state0['players'].items() if p['name']=='SevenOfTenTest')
 # Existing legacy -1 penalty-based records are archived, not silently reinterpreted.
+if isinstance(state0['leaderboard'],list): state0['leaderboard']={}
 state0['leaderboard'][pid]={'records':{'60':25},'games':3,'lastDate':'01.10.2026'}
 write_state(state0)
 status,start=send(user,'start',{'timeMode':60})
