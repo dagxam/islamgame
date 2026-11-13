@@ -67,7 +67,11 @@ export function initAccounts() {
     try {
       const username=byId('account-login-username').value.trim().toLowerCase();
       const password=byId('account-login-password').value;
-      // No guest scores are merged into another player's account.
+      // Keep an existing anonymous player from being silently displaced.
+      const existing=await api('profile');
+      if (existing.profile && !existing.profile.linked) {
+        if (!confirm('На этом устройстве есть гостевой профиль. Вход в другой аккаунт НЕ объединит его очки, и гостевой профиль может стать недоступен. Продолжить?')) return;
+      }
       const response=await api('account_login',{username,password});
       byId('account-login-password').value='';
       localStorage.setItem('quiz_playerName',response.profile.name);
