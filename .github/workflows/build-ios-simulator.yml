@@ -1,0 +1,51 @@
+name: Build iOS Simulator app (no Apple signing)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/build-ios-simulator.yml'
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Show Apple toolchain
+        run: xcodebuild -version
+      - name: Generate iOS project and dependencies
+        working-directory: mobile
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add ios
+          npx cap sync ios
+      - name: Build for iOS Simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -workspace mobile/ios/App/App.xcworkspace -scheme App \
+            -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/IslamQuizDerived" \
+            CODE_SIGNING_ALLOWED=NO \
+            MARKETING_VERSION="$(node -p "require('./mobile/package.json').version")" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            build
+          APP="$RUNNER_TEMP/IslamQuizDerived/Build/Products/Debug-iphonesimulator/App.app"
+          test -d "$APP"
+          mkdir -p dist
+          (cd "$(dirname "$APP")" && zip -q -r "$GITHUB_WORKSPACE/dist/islamquiz-ios-simulator.app.zip" App.app)
+          test -s dist/islamquiz-ios-simulator.app.zip
+          echo "iOS Simulator app compiled. This archive is NOT a signed iPhone IPA."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: islamquiz-ios-simulator-not-ipa
+          path: dist/islamquiz-ios-simulator.app.zip
+          if-no-files-found: error
+          retention-days: 14

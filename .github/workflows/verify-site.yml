@@ -63,7 +63,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for path in admin/questions.php admin/players.php; do
+          for path in admin/questions.php admin/players.php admin/player.php; do
             code=$(curl -sS --max-time 25 -o /tmp/quiz-admin-guard.html -w '%{http_code}' \
               "https://game.dagstudio.ru/$path")
             if [[ "$code" != "302" && "$code" != "303" ]]; then
@@ -91,12 +91,33 @@ jobs:
             exit 1
           fi
           echo "Leaderboard write blocked (HTTP ${code})."
+      - name: Verify restricted player storage, credential and question routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          for path in data/private/state.php data/private/admin-config.php \
+                      data/private/custom-questions.php .env; do
+            status=$(curl -sS --max-time 25 -o /tmp/quiz-protected -w '%{http_code}' \
+              "https://game.dagstudio.ru/$path")
+            if [[ "$status" != "403" && "$status" != "404" ]]; then
+              echo "::error::Sensitive path /$path must be forbidden or absent, got HTTP $status"
+              exit 1
+            fi
+          done
+          status=$(curl -sS --max-time 25 -o /tmp/quiz-internal-question-response -w '%{http_code}' \
+            'https://game.dagstudio.ru/server/questions.php')
+          if [[ "$status" == "200" ]] && grep -Eq '"correct"|"passwordHash"' /tmp/quiz-internal-question-response; then
+            echo "::error::Question or account secrets leaked by direct access."
+            exit 1
+          fi
+          echo "Protected files and questions do not expose private answers."
+
       - name: Verify live browser security headers
         shell: bash
         run: |
           set -euo pipefail
           curl -sSI --max-time 25 'https://game.dagstudio.ru/' -o /tmp/quiz-headers
-          for header in content-security-policy x-content-type-options x-frame-options; do
+          for header in content-security-policy x-content-type-options x-frame-options strict-transport-security cross-origin-resource-policy; do
             if ! grep -qi "^${header}:" /tmp/quiz-headers; then
               echo "::error::Missing production response header: ${header}"
               exit 1

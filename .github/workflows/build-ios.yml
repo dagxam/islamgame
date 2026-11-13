@@ -100,6 +100,13 @@ jobs:
           mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
           cp "$PROFILE" "$HOME/Library/MobileDevice/Provisioning Profiles/$UUID.mobileprovision"
           echo "PROFILE_UUID=$UUID" >> "$GITHUB_ENV"
+      - name: Check iOS package version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./mobile/package.json').version")"
+          echo "Building Islam Quiz iOS version $VERSION"
+          test -n "$VERSION"
       - name: Archive and export signed IPA
         shell: bash
         env:
@@ -110,7 +117,9 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/IslamQuiz.xcarchive" \
             CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$IOS_TEAM_ID" \
             PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID" \
-            PRODUCT_BUNDLE_IDENTIFIER=ru.dagstudio.islamquiz archive
+            PRODUCT_BUNDLE_IDENTIFIER=ru.dagstudio.islamquiz \
+            MARKETING_VERSION="$(node -p "require('./mobile/package.json').version")" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" archive
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
