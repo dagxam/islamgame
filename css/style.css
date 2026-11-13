@@ -398,3 +398,9 @@ html,body{min-height:100%;min-height:100dvh;}
  .account-window{padding:17px!important;}
  #account-settings button{font-size:.94rem;white-space:normal;}
 }
+
+/* Do not override native hidden attribute with generic .btn display rules. */
+#btn-menu-login[hidden], #btn-settings-login[hidden],
+#account-bind-block[hidden], #account-linked-block[hidden] {
+  display:none!important;
+}
