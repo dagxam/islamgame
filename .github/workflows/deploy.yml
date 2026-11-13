@@ -128,7 +128,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq lftp webp
+          sudo apt-get install -y -qq lftp webp imagemagick
 
       - name: Verify remote game directory (no writes)
         shell: bash
@@ -156,6 +156,12 @@ jobs:
           set -euo pipefail
           cwebp -quiet -q 85 -resize 900 900 assets/images/main-logo.png -o "$RUNNER_TEMP/islamquiz-main-logo.webp"
           test -s "$RUNNER_TEMP/islamquiz-main-logo.webp"
+          convert assets/images/main-logo.png -resize 192x192 -background '#070b0a' -gravity center -extent 192x192 "$RUNNER_TEMP/islamquiz-icon-192.png"
+          convert assets/images/main-logo.png -resize 512x512 -background '#070b0a' -gravity center -extent 512x512 "$RUNNER_TEMP/islamquiz-icon-512.png"
+          identify -format '%wx%h' "$RUNNER_TEMP/islamquiz-icon-192.png" | grep -qx '192x192'
+          identify -format '%wx%h' "$RUNNER_TEMP/islamquiz-icon-512.png" | grep -qx '512x512'
+          test -s "$RUNNER_TEMP/islamquiz-icon-192.png"
+          test -s "$RUNNER_TEMP/islamquiz-icon-512.png"
           FTP_PORT="${FTP_PORT:-21}"
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
@@ -164,6 +170,8 @@ jobs:
           set net:max-retries 2
           set net:timeout 30
           put "$RUNNER_TEMP/islamquiz-main-logo.webp" -o "$FTP_SERVER_DIR/assets/images/main-logo.webp"
+          put "$RUNNER_TEMP/islamquiz-icon-192.png" -o "$FTP_SERVER_DIR/assets/images/icon-192.png"
+          put "$RUNNER_TEMP/islamquiz-icon-512.png" -o "$FTP_SERVER_DIR/assets/images/icon-512.png"
           bye
           LFTP
           echo "WebP logo uploaded before website HTML; PNG source kept as a fallback on server."
@@ -282,6 +290,33 @@ jobs:
           grep -q "js/game.bundle.${BUILD}.js" "$RUNNER_TEMP/game-index"
           grep -q "js/bootstrap.${BUILD}.js" "$RUNNER_TEMP/game-index"
           echo "Public HTML points only to immutable release scripts."
+
+      - name: Verify live PWA manifest and install icons
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 2 --max-time 25 \
+            'https://game.dagstudio.ru/manifest.json' -o "$RUNNER_TEMP/manifest-live.json"
+          python3 - "$RUNNER_TEMP/manifest-live.json" <<'PY'
+          import json,sys
+          with open(sys.argv[1],encoding='utf8') as f: doc=json.load(f)
+          assert doc.get('display')=='standalone'
+          icons=doc.get('icons',[])
+          assert all(any(icon.get('sizes')==size for icon in icons) for size in ('192x192','512x512'))
+          print('PASS valid PWA manifest metadata')
+          PY
+          for sz in 192 512; do
+            curl --fail --silent --show-error --retry 2 --max-time 25 \
+              "https://game.dagstudio.ru/assets/images/icon-${sz}.png" -o "$RUNNER_TEMP/icon-${sz}.png"
+            python3 - "$RUNNER_TEMP/icon-${sz}.png" "$sz" <<'PY'
+          import struct,sys
+          with open(sys.argv[1],'rb') as f: data=f.read(24)
+          size=int(sys.argv[2])
+          assert data[:8]==bytes.fromhex('89504e470d0a1a0a')
+          assert struct.unpack('>II',data[16:24])==(size,size)
+          print('PASS PWA icon',size)
+          PY
+          done
 
       - name: Check published web update marker
         shell: bash
