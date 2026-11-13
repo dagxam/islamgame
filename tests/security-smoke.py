@@ -133,7 +133,8 @@ status,body=send(beta,"/api.php?action=profile")
 expect(status,403,"Ban enforced")
 csrf=re.search(r'name="csrf" value="([^"]+)"',body)
 # The previous body is API JSON; revisit admin.
-status,body=send(admin,"/admin/players.php")
+status,body=send(admin,"/admin/player.php?id="+beta_id)
+expect(status,200,"Player editor before unban")
 csrf=re.search(r'name="csrf" value="([^"]+)"',body)
 assert csrf
 status,body=send(admin,"/admin/player.php",form=[("csrf",csrf.group(1)),("player",beta_id),("action","unban")])
