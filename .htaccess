@@ -1,6 +1,9 @@
 Options -Indexes
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set Cross-Origin-Resource-Policy "same-origin"
+  Header always set X-Permitted-Cross-Domain-Policies "none"
   Header always set Referrer-Policy "same-origin"
   Header always set X-Frame-Options "DENY"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
@@ -9,3 +12,8 @@ Options -Indexes
     Header set Cache-Control "no-cache, must-revalidate"
   </FilesMatch>
 </IfModule>
+
+# Block accidental publication of common backup and credential file types.
+<FilesMatch "(?i)(^\.env(\..*)?$|\.(bak|old|sql|sqlite|db|log|lock|pem|p12|jks|key)$)">
+  Require all denied
+</FilesMatch>

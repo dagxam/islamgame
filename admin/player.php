@@ -65,7 +65,10 @@ autocomplete="new-password" required placeholder="От 12 символов">
 <button type="submit">Установить новый пароль</button></form></section>
 
 <section class="panel"><h2>Редактировать рейтинг</h2>
-<p class="muted">Изменения видны в Зале славы только у аккаунтов с логином и паролем.</p>
+<p class="muted">1 правильный ответ = 1 балл. Неправильные ответы не отнимают баллы. Рейтинг виден только аккаунтам с логином и паролем.</p>
+<?php if (!empty($entry['legacyRecords'])): ?>
+<p class="muted small-note">Рекорды по старым правилам сохранены в архиве и не подменяют новые достижения: <?=adminEscape(json_encode($entry['legacyRecords'], JSON_UNESCAPED_UNICODE))?></p>
+<?php endif; ?>
 <form method="post"><input type="hidden" name="csrf" value="<?=adminEscape($_SESSION['csrf'])?>">
 <input type="hidden" name="player" value="<?=adminEscape($id)?>">
 <input type="hidden" name="action" value="rating">

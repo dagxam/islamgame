@@ -157,6 +157,17 @@ function rateCheck(array &$state, string $kind, int $limit, int $period): void {
     $hits[] = $now;
     $state['rate'][$key] = $hits;
 }
+function rateCheckGlobal(array &$state, string $kind, int $limit, int $period): void {
+    // Unlike rateCheck(), this limit follows the account across IP addresses.
+    // It mitigates distributed password spraying without trusting proxy headers.
+    $key = hash('sha256', 'global:' . $kind);
+    $now = time();
+    $hits = array_values(array_filter($state['rate'][$key] ?? [],
+        static fn($t) => is_numeric($t) && (int)$t > $now-$period));
+    if (count($hits) >= $limit) fail(429, 'Слишком много попыток входа. Повторите позже.');
+    $hits[]=$now;
+    $state['rate'][$key]=$hits;
+}
 function questions(): array {
     try { $items = quizAllQuestions(); }
     catch (Throwable $e) { error_log('Quiz question bank failure: '.$e->getMessage()); fail(503,'База вопросов недоступна'); }
@@ -193,7 +204,7 @@ function finishGame(array &$state, string $id): array {
     $wrongCount = (int)($session['wrong'] ?? -1);
     $integrity = is_int($score) && $answersCount >= 0 && $correctCount >= 0
         && $wrongCount >= 0 && $answersCount === $correctCount + $wrongCount
-        && $score <= $correctCount && $score >= $correctCount - $wrongCount
+        && $score === $correctCount
         && quizScorePlausible((int)$session['duration'], $score);
     if (!$integrity) {
         quizQuarantine($state,$pid,$session,'Невозможное значение счёта или нарушение целостности сессии',true);
@@ -226,7 +237,18 @@ function finishGame(array &$state, string $id): array {
     $record =& $state['leaderboard'][$pid];
     $record['games']++;
     $record['lastDate'] = gmdate('d.m.Y');
-    $record['records'][$mode] = max((int)($record['records'][$mode] ?? PHP_INT_MIN), $score);
+    // Historical leaderboards used +1 / -1. Their totals cannot be
+    // converted without each individual answer, so archive them per mode
+    // rather than incorrectly mixing old and new scoring rules.
+    if ((int)($record['scoreRules'][$mode] ?? 1) !== 2) {
+        if (array_key_exists($mode, $record['records'] ?? [])) {
+            $record['legacyRecords'][$mode] = $record['records'][$mode];
+        }
+        $record['records'][$mode] = $score;
+        $record['scoreRules'][$mode] = 2;
+    } else {
+        $record['records'][$mode] = max((int)($record['records'][$mode] ?? 0), $score);
+    }
     $result = ['finished' => true, 'name' => $player['name'], 'score' => $score,
         'correct' => $session['correct'], 'wrong' => $session['wrong'],
         'bestScore' => $record['records'][$mode], 'timeMode' => $session['duration']];
@@ -243,14 +265,18 @@ function publicLeaderboard(array $state): array {
     foreach ($state['leaderboard'] as $id => $entry) {
         if (!isset($state['players'][$id]['passwordHash'])) continue;
         if (quizActiveBan($state,(string)$id) !== null || isset($state['reviews'][$id])) continue;
-        $validRecords=[];
+        $validRecords=[]; $legacyModes=[];
         foreach (($entry['records'] ?? []) as $mode=>$score) {
-            if (is_numeric($score) && quizScorePlausible((int)$mode,(int)$score)) $validRecords[$mode]=(int)$score;
+            if (is_numeric($score) && quizScorePlausible((int)$mode,(int)$score)) {
+                $validRecords[$mode]=(int)$score;
+                if ((int)($entry['scoreRules'][$mode] ?? 1) !== 2) $legacyModes[]=(int)$mode;
+            }
         }
         if (!$validRecords) continue;
         $player = $state['players'][$id];
         $output[] = ['name' => $player['name'], 'avatar' => $player['avatar'],
-            'records' => $validRecords, 'games' => $entry['games'], 'lastDate' => $entry['lastDate']];
+            'records' => $validRecords, 'legacyModes'=>$legacyModes,
+            'games' => $entry['games'], 'lastDate' => $entry['lastDate']];
     }
     return $output;
 }
@@ -262,7 +288,7 @@ if ($method === 'GET') {
     if ($action === 'leaderboard') {
         if (!quizLoadConfig()['leaderboardEnabled']) respond([]);
         respond(withState(static function (&$s) {
-            rateCheck($s,'board',500,60);
+            rateCheck($s,'board',120,60);
             return publicLeaderboard($s);
         }));
     }
@@ -350,6 +376,7 @@ if ($action === 'account_login') {
         // Both dimensions limit credential stuffing, even behind rotating proxies.
         rateCheck($s,'login-ip',25,900);
         rateCheck($s,'login-user-'.$username,12,900);
+        rateCheckGlobal($s,'login-account-'.$username,20,900);
         $foundId = null;
         $storedHash = null;
         foreach ($s['players'] as $id=>$player) {
@@ -404,7 +431,7 @@ if ($action === 'register' || $action === 'register_account') {
     if ($linked && (!is_string($password) || !validPassword($password)))
         fail(422,'Пароль: от 12 до 72 байт');
     $profile = withState(static function (&$s) use ($name, $avatar, $linked, $username, $password) {
-        rateCheck($s, 'register', 200, 3600);
+        rateCheck($s, 'register', 60, 3600);
         $existingId = cookiePlayer($s);
         if ($existingId !== null) quizCheckBan($s,$existingId);
         if ($existingId !== null && isset($s['players'][$existingId]['passwordHash']))
@@ -505,7 +532,7 @@ if (in_array($action, ['answer', 'status', 'abandon'], true)) {
                 if ($now - (float)($sess['lastQuestionAt'] ?? 0) < 1.10) $sess['fastCorrect'] = (int)($sess['fastCorrect'] ?? 0) + 1;
                 $sess['score']++; $sess['correct']++;
             }
-            else { $sess['score']--; $sess['wrong']++; }
+            else { $sess['wrong']++; }
         } else { $sess['wrong']++; }
         $sess['answered']++;
         $sess['index']++;

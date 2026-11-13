@@ -43,7 +43,8 @@ function quizQuarantine(array &$state, string $pid, array $session, string $reas
     quizModerationInit($state);
     $now=time();
     $state['reviews'][$pid] = ['at'=>$now,'reason'=>$reason,
-        'score'=>$session['score']??null,'mode'=>$session['duration']??null];
+        'score'=>$session['score']??null, 'correct'=>$session['correct']??null,
+        'scoreRule'=>2, 'mode'=>$session['duration']??null];
     if ($ban) {
         $state['bans'][$pid] = ['until'=>$now + 86400,'reason'=>$reason,'at'=>$now,'auto'=>true];
     }
@@ -51,7 +52,9 @@ function quizQuarantine(array &$state, string $pid, array $session, string $reas
 function quizScorePlausible(int $mode,int $score): bool {
     if (!in_array($mode,[60,120,180],true)) return false;
     // Existing backend enforces one answer per 0.65 s, with first answer immediate.
-    return abs($score) <= (int)ceil($mode/0.65) + 1;
+    // Correct answers cannot be negative. Older negative records will be
+    // retained in protected state but excluded from the public leaderboard.
+    return $score >= 0 && $score <= (int)ceil($mode/0.65) + 1;
 }
 function quizSuspiciousSession(array $session): bool {
     $answered=(int)($session['answered']??0);

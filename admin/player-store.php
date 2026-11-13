@@ -129,8 +129,13 @@ function playerStoreMutate(string $id, string $action, array $post): string {
                 if ($games===false) throw new InvalidArgumentException('Число игр должно быть от 0 до 1 000 000');
                 if (!$records && $games>0)
                     throw new InvalidArgumentException('Без рекордов количество игр должно быть равно 0');
-                $state['leaderboard'][$id]=['records'=>$records,'games'=>$games,
-                    'lastDate'=>$records ? gmdate('d.m.Y') : ''];
+                $old=$state['leaderboard'][$id]??[];
+                $scoreRules=array_fill_keys(array_keys($records),2);
+                $state['leaderboard'][$id]=[
+                    'records'=>$records, 'scoreRules'=>$scoreRules,
+                    'legacyRecords'=>$old['legacyRecords']??[],
+                    'games'=>$games, 'lastDate'=>$records ? gmdate('d.m.Y') : ''
+                ];
                 $message='Рейтинг игрока обновлён вручную';
                 break;
             case 'ban':
@@ -150,12 +155,21 @@ function playerStoreMutate(string $id, string $action, array $post): string {
                 if (is_array($review) &&
                     ($review['reason']??'')==='Подозрительно быстрая серия правильных ответов' &&
                     is_int($review['score']??null) &&
+                    ($review['scoreRule']??null)===2 &&
+                    $review['score']===(int)($review['correct']??-1) &&
                     quizScorePlausible((int)($review['mode']??0),$review['score']) &&
                     isset($player['passwordHash'])) {
                     $mode=(string)$review['mode'];
                     if (!isset($state['leaderboard'][$id])) $state['leaderboard'][$id]=['records'=>[],'games'=>0,'lastDate'=>''];
                     $entry=&$state['leaderboard'][$id];
-                    $entry['records'][$mode]=max((int)($entry['records'][$mode]??PHP_INT_MIN),$review['score']);
+                    if ((int)($entry['scoreRules'][$mode]??1)!==2) {
+                        if (isset($entry['records'][$mode]))
+                            $entry['legacyRecords'][$mode]=$entry['records'][$mode];
+                        $entry['records'][$mode]=$review['score'];
+                        $entry['scoreRules'][$mode]=2;
+                    } else {
+                        $entry['records'][$mode]=max((int)($entry['records'][$mode]??0),$review['score']);
+                    }
                     $entry['games']=(int)$entry['games']+1;
                     $entry['lastDate']=gmdate('d.m.Y');
                     unset($entry);
