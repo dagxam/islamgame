@@ -7,21 +7,19 @@
   "theme_color": "#070b0a",
   "icons": [
     {
-      "src": "assets/images/favicon.png",
-      "sizes": "100x100",
-      "type": "image/png"
+      "src": "assets/images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "assets/images/apple-touch-icon.png",
-      "sizes": "180x180",
-      "type": "image/png"
-    },
-    {
-      "src": "assets/images/main-logo.png",
-      "sizes": "1254x1254",
+      "src": "assets/images/icon-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }
   ],
-  "orientation": "any"
+  "orientation": "any",
+  "description": "Вопросы про Ислам — проверь знания, играй и поднимайся в Зале славы.",
+  "id": "./index.html"
 }
