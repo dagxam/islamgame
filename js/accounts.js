@@ -5,8 +5,16 @@ import { startGame } from './game.js';
 const byId = id => document.getElementById(id);
 let autoPlayAfterLogin = false;
 
-function showLogin(autoPlay = false) {
+function showLogin(autoPlay = false, forceLogin = false) {
   autoPlayAfterLogin = autoPlay;
+  // Existing login can be remembered on this device, but not searched by name:
+  // a public username-existence endpoint would expose other players' accounts.
+  let remembered = '';
+  try { remembered = localStorage.getItem('quiz_account_username') || ''; } catch {}
+  if (!forceLogin && !remembered) {
+    registerScreen('account');
+    return;
+  }
   showScreen('screen-login');
   const user = byId('account-login-username');
   if (user && !user.value) {
@@ -23,7 +31,9 @@ function registerScreen(mode) {
   // Hidden required fields must be disabled so guest forms can submit normally.
   byId('register-username').disabled = !linked;
   byId('register-password').disabled = !linked;
-  byId('btn-save-name').textContent = linked ? 'Создать профиль и играть' : 'Играть как гость';
+  byId('btn-save-name').textContent = linked ? 'Создать аккаунт' : 'Играть как гость';
+  byId('btn-guest-from-register').textContent = linked ? 'Играть как гость' : 'Создать аккаунт';
+  byId('btn-guest-from-register').classList.toggle('account-create-toggle', !linked);
   byId('register-description').textContent = linked
     ? 'Придумай имя, выбери значок и защити свои рекорды логином и паролем.'
     : 'Выбери имя и значок. Гостевые баллы не попадают в Зал славы.';
@@ -72,9 +82,17 @@ export function initAccounts() {
   document.addEventListener('quiz:open-login', event =>
     showLogin(event.detail?.autoPlay !== false));
   document.addEventListener('quiz:profile-changed', refreshAccount);
-  byId('btn-login-from-register')?.addEventListener('click', () => showLogin(true));
-  byId('btn-settings-login')?.addEventListener('click', () => showLogin(false));
-  byId('btn-create-account')?.addEventListener('click', () => registerScreen('account'));
+  byId('btn-login-from-register')?.addEventListener('click', event => {
+    event.preventDefault();
+    showLogin(true, true);
+  });
+  byId('btn-settings-login')?.addEventListener('click', () => showLogin(false, true));
+  byId('link-create-account')?.addEventListener('click', event => {
+    event.preventDefault();
+    registerScreen('account');
+  });
+  byId('btn-guest-from-register')?.addEventListener('click', () =>
+    registerScreen(byId('screen-register').dataset.registration === 'guest' ? 'account' : 'guest'));
   byId('btn-play-guest')?.addEventListener('click', async () => {
     const button = byId('btn-play-guest');
     button.disabled = true;

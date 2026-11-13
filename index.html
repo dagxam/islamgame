@@ -79,9 +79,10 @@
                     autocomplete="new-password" placeholder="Не менее 12 символов" required>
                 <p class="register-hint">Логин запоминается, пароль — через менеджер паролей телефона. Аккаунт и рейтинг хранятся на сервере.</p>
             </div>
-            <button id="btn-save-name" type="submit" class="btn primary">Создать профиль и играть</button>
+            <button id="btn-save-name" type="submit" class="btn primary">Создать аккаунт</button>
             </form>
-            <button id="btn-login-from-register" type="button" class="btn account-entry">Уже есть аккаунт? Войти</button>
+            <button id="btn-guest-from-register" type="button" class="btn account-guest-btn">Играть как гость</button>
+            <a id="btn-login-from-register" href="#" class="account-mode-link">Уже есть аккаунт? Войти</a>
             <button class="btn btn-back">Назад</button>
         </div>
     </section>
@@ -101,8 +102,8 @@
                     autocomplete="current-password" required>
                 <button type="submit" id="btn-account-login" class="btn primary">Войти и играть</button>
             </form>
-            <div class="account-choices">
-                <button id="btn-create-account" type="button" class="btn">Создать аккаунт</button>
+            <a id="link-create-account" href="#" class="account-mode-link">Нет аккаунта? Создать аккаунт</a>
+            <div class="account-choices account-choices-single">
                 <button id="btn-play-guest" type="button" class="btn account-guest-btn">Играть как гость</button>
             </div>
             <p class="account-help account-login-note">Гости играют без рейтинга. Для входа пароль хранится в защищённом хранилище браузера, а не в коде игры.</p>

@@ -457,3 +457,29 @@ html,body{min-height:100%;min-height:100dvh;}
  #screen-login .account-choices {grid-template-columns:1fr;}
  #screen-menu .menu-compact {gap:10px;}
 }
+
+/* Only one primary account action per view; mode changes are quiet text links. */
+#screen-login .account-mode-link, #screen-register .account-mode-link {
+ display:block;width:fit-content;max-width:100%;margin:13px auto 11px;
+ font-size:.92rem;text-align:center;color:var(--copper-light);
+ text-decoration:underline;text-underline-offset:4px;
+ overflow-wrap:anywhere;cursor:pointer;
+}
+#screen-login .account-mode-link:hover,#screen-register .account-mode-link:hover {
+ color:var(--text-color);
+}
+#screen-login .account-choices-single {display:block;margin-top:7px;}
+#screen-login .account-choices-single button {width:100%;min-height:48px;}
+#screen-register #btn-guest-from-register {
+ width:100%;margin-top:11px;min-height:46px;
+ border-color:var(--copper);background:transparent;
+}
+#screen-register #btn-guest-from-register.account-create-toggle {
+ border-color:var(--copper-light);color:var(--copper-light);
+}
+#screen-register #register-form > #btn-save-name {width:100%;min-height:52px;}
+[data-theme="light"] #screen-login .account-mode-link,
+[data-theme="light"] #screen-register .account-mode-link {color:#764720;}
+[data-theme="light"] #screen-register #btn-guest-from-register {
+ color:#61432d;background:#f8ede0;
+}

@@ -38,7 +38,13 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
     await page2.goto(root,{waitUntil:'domcontentloaded'});
     await page2.locator('#screen-menu.active').waitFor();
     await page2.locator('#btn-play').click();
+    await page2.locator('#screen-register.active').waitFor();
+    if((await page2.locator('#btn-save-name').textContent()).trim()!=='Создать аккаунт')
+      throw Error(tag+' new device should default to create account');
+    await page2.locator('#btn-login-from-register').click();
     await page2.locator('#screen-login.active').waitFor();
+    if((await page2.locator('#btn-account-login').textContent()).trim()!=='Войти и играть')
+      throw Error(tag+' existing account should show single Login and Play button');
     await page2.locator('#account-login-username').fill(username);
     await page2.locator('#account-login-password').fill('invalid-password');
     await page2.locator('#btn-account-login').click();
@@ -87,9 +93,9 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
     if(await create.locator('#btn-menu-login').count()!==0)
       throw Error(tag+' obsolete menu login button still exists');
     await create.locator('#btn-play').click();
-    await create.locator('#screen-login.active').waitFor();
-    await create.locator('#btn-create-account').click();
     await create.locator('#screen-register.active').waitFor();
+    if(await create.locator('#btn-create-account').count())
+      throw Error(tag+' old duplicate Create account button remains');
     if(await create.locator('#register-account-fields').isHidden())
       throw Error(tag+' account creation fields are hidden');
     const createdName='New'+tag;
@@ -116,9 +122,8 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
     await guest.goto(root,{waitUntil:'domcontentloaded'});
     await guest.locator('#screen-menu.active').waitFor();
     await guest.locator('#btn-play').click();
-    await guest.locator('#screen-login.active').waitFor();
-    await guest.locator('#btn-play-guest').click();
     await guest.locator('#screen-register.active').waitFor();
+    await guest.locator('#btn-guest-from-register').click();
     if(!await guest.locator('#register-account-fields').isHidden())
       throw Error(tag+' guest flow requires a password');
     await guest.locator('#input-name').fill('Guest'+tag);
