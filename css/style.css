@@ -483,3 +483,59 @@ html,body{min-height:100%;min-height:100dvh;}
 [data-theme="light"] #screen-register #btn-guest-from-register {
  color:#61432d;background:#f8ede0;
 }
+
+/* Phone installation offer — same copper framing and deep-green game palette. */
+#install-app-block[hidden],#install-offer[hidden],#install-offer-guide[hidden],
+#install-offer-later[hidden] {display:none!important;}
+#install-app-block #btn-install-app{width:100%;min-height:47px;margin-top:8px;}
+.install-offer{
+ position:fixed;left:50%;bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 14px));
+ transform:translateX(-50%);z-index:1001;
+ width:min(440px,calc(100vw - 28px));max-height:min(76dvh,600px);
+ overflow-y:auto;box-sizing:border-box;padding:18px 17px 16px;
+ background:linear-gradient(145deg,#12271f,#091612);
+ border:2px solid #bc7a4f;border-radius:18px;
+ color:#f4e1c5;box-shadow:0 14px 45px rgba(0,0,0,.6);text-align:left;
+}
+.install-offer-heading{display:flex;align-items:center;gap:12px;padding-right:26px;}
+.install-offer-symbol{
+ display:grid;place-items:center;flex:0 0 auto;width:48px;height:48px;
+ border-radius:12px;border:1px solid #a66d43;background:rgba(194,121,68,.12);font-size:1.65rem;
+}
+.install-offer-heading strong{font-size:1.1rem;color:#f1d3a8;line-height:1.25;}
+#install-offer-intro{font-size:.9rem;line-height:1.4;color:#ebddc6;margin:5px 0 0;}
+.install-offer-close{
+ position:absolute;right:8px;top:6px;width:42px;height:42px;min-height:42px;
+ background:transparent;color:#f5d3af;border:0;border-radius:9px;font:700 1.6rem/1 system-ui;cursor:pointer;
+}
+.install-offer-guide{
+ padding:10px 12px;margin:14px 0 0;border-radius:10px;border:1px solid rgba(186,124,76,.6);
+ background:rgba(3,13,10,.54);font-size:.91rem;line-height:1.55;
+}
+.install-offer-guide p{margin:3px 0 8px;}
+.install-offer-guide p:last-child{margin-bottom:0;}
+.install-offer-guide ol{margin:5px 0 7px;padding-left:22px;}
+.install-offer-guide li{margin:6px 0;}
+.install-offer-guide strong{color:#f5d3ac;}
+.install-offer-actions{display:grid;grid-template-columns:1fr auto;gap:9px;margin-top:14px;}
+.install-offer-actions .btn{
+ width:auto;min-width:0;min-height:45px;margin:0;padding:10px 15px;
+ font-size:.94rem;border:1px solid #b57b4d;color:#f4e1c5;background:#112821;white-space:normal;
+}
+.install-offer-actions .btn.primary{background:#b8784c;color:#110f0b;border-color:#d69b6a;font-weight:800;}
+.install-offer-actions .btn:focus-visible,.install-offer-close:focus-visible{
+ outline:3px solid #e6ba85;outline-offset:2px;
+}
+[data-theme="light"] .install-offer{background:#fbf5e9;color:#26362d;border-color:#95612f;box-shadow:0 14px 38px #2a251a66;}
+[data-theme="light"] .install-offer-heading strong,
+[data-theme="light"] .install-offer-guide strong{color:#643f22;}
+[data-theme="light"] #install-offer-intro{color:#463d30;}
+[data-theme="light"] .install-offer-guide{background:#fffdf6;color:#322d27;}
+[data-theme="light"] .install-offer-close{color:#644728;}
+[data-theme="light"] .install-offer-actions .btn{background:#fff8eb;color:#503a27;}
+[data-theme="light"] .install-offer-actions .btn.primary{background:#8c522c;color:#fff8ed;}
+@media(max-width:370px){
+ .install-offer{padding:15px 12px;}
+ .install-offer-actions{grid-template-columns:1fr 1fr;}
+ .install-offer-actions .btn{padding:9px 7px;font-size:.88rem;}
+}
