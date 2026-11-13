@@ -57,6 +57,7 @@ function render(platformInfo) {
   guide.hidden = true;
   guide.textContent = '';
   action.disabled = false;
+  action.dataset.guideVisible = '';
   later.hidden = false;
   if (platformInfo.ios) {
     intro.textContent = 'Добавь игру на экран «Домой» — и запускай как приложение.';
