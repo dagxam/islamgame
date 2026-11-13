@@ -1,0 +1,39 @@
+name: PWA installation experience (Android and iPhone)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'js/install.js'
+      - 'js/settings_new.js'
+      - 'js/app.js'
+      - 'index.html'
+      - 'css/style.css'
+      - 'manifest.json'
+      - 'tests/install-smoke.mjs'
+      - '.github/workflows/test-install.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium and WebKit
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium webkit
+      - name: Run isolated local game server
+        run: php -S 127.0.0.1:8765 -t . >/tmp/islamquiz-install.log 2>&1 &
+      - name: Check install banner, native prompt and iOS instructions
+        run: node tests/install-smoke.mjs
+      - name: Show PHP logs on failure
+        if: failure()
+        run: tail -n 45 /tmp/islamquiz-install.log
