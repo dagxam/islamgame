@@ -42,9 +42,11 @@ path.write_text(guard+json.dumps(state,ensure_ascii=False))
 s,finished=send(a,"status",{"session":sid})
 ok(s==200 and finished["finished"],"Guest game finished")
 state=json.loads(path.read_text()[len(guard):])
-prior_games=state["leaderboard"][pid]["games"]
-ok(prior_games==1,"Guest ranking recorded")
-print("PASS anonymous game and stored ranking are preserved")
+ok(pid not in state["leaderboard"],"Guest must never be ranked")
+s,board=send(a,"leaderboard")
+ok(s==200 and not any(p["name"]=="AccountTest" for p in board),"Guest leaked into public Hall of Fame")
+prior_games=0
+print("PASS guest round completed, Hall of Fame remains private")
 username="account_test_2026"
 password="correct-horse-battery-quiz-2026"
 s,linked=send(a,"account_link",{"username":username,"password":password})
@@ -54,7 +56,17 @@ ok(s==200 and existing["profile"]["username"]==username,"Binding missing on orig
 s,duplicate=send(a,"account_link",{"username":"other_name","password":password})
 ok(s==409,"Already linked account could be overwritten")
 state=json.loads(path.read_text()[len(guard):])
-ok(pid in state["players"] and state["leaderboard"][pid]["games"]==prior_games,"Account binding reset rating")
+ok(pid in state["players"] and pid not in state["leaderboard"],"Account binding fabricated an earlier guest score")
+s,started=send(a,"start",{"timeMode":60})
+ok(s==200,"Linked account can start")
+state=json.loads(path.read_text()[len(guard):])
+state["sessions"][started["session"]]["expires"]=time.time()-1
+path.write_text(guard+json.dumps(state,ensure_ascii=False))
+s,result=send(a,"status",{"session":started["session"]})
+ok(s==200 and result["finished"],"Linked account round completed")
+state=json.loads(path.read_text()[len(guard):])
+prior_games=state["leaderboard"][pid]["games"]
+ok(prior_games==1,"Linked score not ranked")
 ok("passwordHash" in state["players"][pid] and "password" not in state["players"][pid],"Plaintext password stored")
 print("PASS existing profile linked without losing player identity or ranking")
 b=new_device()

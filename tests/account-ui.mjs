@@ -37,7 +37,7 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
     const page2=await ctx2.newPage();
     await page2.goto(root,{waitUntil:'domcontentloaded'});
     await page2.locator('#screen-menu.active').waitFor();
-    await page2.locator('#btn-menu-login').click();
+    await page2.locator('#btn-play').click();
     await page2.locator('#screen-login.active').waitFor();
     await page2.locator('#account-login-username').fill(username);
     await page2.locator('#account-login-password').fill('invalid-password');
@@ -47,9 +47,11 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
       throw Error(tag+' wrong password exited login screen');
     await page2.locator('#account-login-password').fill(password);
     await page2.locator('#btn-account-login').click();
+    await page2.locator('#screen-game.active').waitFor({timeout:10000});
+    await page2.locator('#btn-exit-game').click();
     await page2.locator('#screen-menu.active').waitFor({timeout:10000});
-    if(await page2.locator('#btn-menu-login').isVisible())
-      throw Error(tag+' login entry still visible after authentication');
+    const badge=await page2.locator('#menu-profile-label').textContent();
+    if(!badge.includes(name)) throw Error(tag+' signed-in profile badge not visible');
     const profile=await page2.evaluate(async()=>{
       const res=await fetch('/api.php?action=profile',{credentials:'same-origin'});
       return res.json();
