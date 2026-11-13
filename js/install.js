@@ -1,14 +1,15 @@
-/* Installation assistant: no automatic downloads and no player-data changes.
- * Android uses the browser's native PWA prompt when available.
- * iOS requires the user to choose Add to Home Screen from the Share menu.
+/* Automatic, dismissible installation invitation. No automatic downloads.
+ * Chromium PWA prompt needs a user click; iOS requires Share > Add to Home Screen.
+ * Never change game accounts, saved results or the gameplay flow.
  */
 let deferredInstall = null;
 let initialized = false;
 let installedThisSession = false;
 let autoTimer = null;
 let shownThisSession = false;
-const DISMISS_KEY = 'islamquiz_install_asked_at_v1';
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_DISMISS_KEY = 'islamquiz_install_dismissed_session_v2';
+const INSTALLED_KEY = 'islamquiz_install_confirmed_at_v2';
+const RECHECK_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 const el = id => document.getElementById(id);
 
 function platform() {
@@ -16,22 +17,27 @@ function platform() {
   const ios = /iPhone|iPad|iPod/i.test(ua) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const android = /Android/i.test(ua);
-  const safari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
-  const nativeShell = !!(window.Capacitor?.isNativePlatform?.()) ||
-    (android && /; wv\)/i.test(ua));
+  const safari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|YaBrowser|Instagram|Telegram|FBAN|FBAV/i.test(ua);
+  const embedded = /; wv\)|FBAN|FBAV|Instagram|Telegram|VKClient|MicroMessenger/i.test(ua);
+  // Only a real native wrapper is excluded. A site opened inside Messenger/WebView
+  // still needs instructions to open in a full browser.
+  const nativeShell = !!window.Capacitor?.isNativePlatform?.();
   let standalone = navigator.standalone === true;
-  try { standalone = standalone || matchMedia('(display-mode: standalone)').matches; }
-  catch {}
-  return { ios, android, safari, standalone: standalone || installedThisSession, nativeShell };
-}
-function dismissedRecently() {
+  try { standalone ||= matchMedia('(display-mode: standalone)').matches; } catch {}
+  let installedBefore = false;
   try {
-    const at = Number(localStorage.getItem(DISMISS_KEY));
-    return Number.isFinite(at) && at > 0 && Date.now() - at < WEEK_MS;
-  } catch { return false; }
+    const installedAt = Number(localStorage.getItem(INSTALLED_KEY));
+    installedBefore = installedAt > 0 && Date.now() - installedAt < RECHECK_AFTER_MS;
+  } catch {}
+  return { ios, android, safari, embedded, nativeShell,
+    standalone: standalone || installedThisSession || installedBefore };
+}
+function dismissedThisSession() {
+  try { return sessionStorage.getItem(SESSION_DISMISS_KEY) === '1'; }
+  catch { return false; }
 }
 function dismiss() {
-  try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch {}
+  try { sessionStorage.setItem(SESSION_DISMISS_KEY, '1'); } catch {}
   hideInstallOffer();
 }
 function shouldShow(p) {
@@ -43,10 +49,10 @@ function menuActive() {
 function showSteps(html) {
   const guide = el('install-offer-guide');
   if (!guide) return;
-  guide.innerHTML = html;
+  guide.innerHTML = html; // All guide markup is static and controlled by the app.
   guide.hidden = false;
 }
-function render(platformInfo) {
+function render(p) {
   const title = el('install-offer-title');
   const intro = el('install-offer-intro');
   const action = el('install-offer-action');
@@ -59,19 +65,27 @@ function render(platformInfo) {
   action.disabled = false;
   action.dataset.guideVisible = '';
   later.hidden = false;
-  if (platformInfo.ios) {
-    intro.textContent = 'Добавь игру на экран «Домой» — и запускай как приложение.';
-    showSteps(platformInfo.safari
-      ? '<p><strong>На iPhone в Safari:</strong></p><ol><li>Нажми <strong>«Поделиться» ⬆</strong> (или «Меню страницы» → «Поделиться»).</li><li>Выбери <strong>«На экран Домой»</strong>.</li><li>Включи <strong>«Открывать как веб-приложение»</strong>, затем нажми <strong>«Добавить»</strong>.</li></ol>'
-      : '<p><strong>На iPhone:</strong></p><ol><li>Открой меню браузера и нажми <strong>«Поделиться»</strong>. Если пункта нет, открой <strong>game.dagstudio.ru</strong> в Safari.</li><li>Выбери <strong>«На экран Домой»</strong>.</li><li>Нажми <strong>«Добавить»</strong>; если есть переключатель «Открывать как веб-приложение», включи его.</li></ol>');
+  if (p.ios) {
+    intro.textContent = 'Сохрани игру на экран «Домой» и открывай как приложение.';
+    if (p.safari) {
+      showSteps('<p><strong>На iPhone в Safari:</strong></p><ol><li>Нажми <strong>«Поделиться» ⬆</strong> (или <strong>«Меню страницы» → «Поделиться»</strong>).</li><li>Прокрути список и выбери <strong>«На экран Домой»</strong>.</li><li>Включи <strong>«Открывать как веб-приложение»</strong> и нажми <strong>«Добавить»</strong>.</li></ol><p>Если пункта нет, внизу меню нажми <strong>«Изменить действия»</strong> и добавь «На экран Домой».</p>');
+    } else {
+      showSteps('<p><strong>На iPhone:</strong></p><ol><li>Открой <strong>game.dagstudio.ru</strong> в Safari (во встроенном браузере мессенджера выбери «Открыть в Safari»).</li><li>Нажми <strong>«Поделиться» ⬆</strong> → <strong>«На экран Домой»</strong>.</li><li>Включи <strong>«Открывать как веб-приложение»</strong> и нажми <strong>«Добавить»</strong>.</li></ol>');
+    }
     action.textContent = 'Понятно';
     later.hidden = true;
   } else if (deferredInstall) {
-    intro.textContent = 'Устанавливается с главного экрана браузера — без скачивания APK.';
+    intro.textContent = 'Установи игру на телефон без APK, прямо из браузера.';
     action.textContent = 'Установить игру';
   } else {
-    intro.textContent = 'Добавь игру на главный экран телефона через меню браузера.';
-    action.textContent = 'Как установить';
+    intro.textContent = p.embedded
+      ? 'Чтобы установить игру, открой сайт во внешнем браузере.'
+      : 'Добавь игру на главный экран телефона за несколько нажатий.';
+    showSteps(p.embedded
+      ? '<p><strong>На Android:</strong></p><ol><li>В меню текущего приложения выбери <strong>«Открыть в браузере»</strong> или <strong>«Открыть в Chrome»</strong>.</li><li>В Chrome нажми <strong>⋮</strong> → <strong>«Установить приложение»</strong> или <strong>«Добавить на главный экран»</strong>.</li><li>Подтверди установку.</li></ol>'
+      : '<p><strong>На Android:</strong></p><ol><li>Нажми меню браузера <strong>⋮</strong>.</li><li>Выбери <strong>«Установить приложение»</strong> или <strong>«Добавить на главный экран»</strong>.</li><li>Подтверди установку.</li></ol><p>Если пункта нет, открой сайт в Chrome. Появление системной кнопки зависит от браузера.</p>');
+    action.textContent = 'Понятно';
+    action.dataset.guideVisible = '1';
   }
 }
 export function refreshInstallControls() {
@@ -80,8 +94,8 @@ export function refreshInstallControls() {
   const btn = el('btn-install-app');
   if (block) block.hidden = !shouldShow(p);
   if (btn && shouldShow(p)) {
-    btn.textContent = p.ios ? '📲 Как установить на iPhone' :
-      deferredInstall ? '📲 Установить игру' : '📲 Как установить на Android';
+    btn.textContent = p.ios ? '📲 Как установить на iPhone'
+      : deferredInstall ? '📲 Установить игру' : '📲 Как установить на Android';
   }
   if (!shouldShow(p)) hideInstallOffer();
   else if (!el('install-offer')?.hidden) render(p);
@@ -93,7 +107,7 @@ export function hideInstallOffer() {
 export function openInstallOffer(manual = false) {
   const p = platform();
   if (!shouldShow(p)) return false;
-  if (!manual && (dismissedRecently() || shownThisSession || !menuActive())) return false;
+  if (!manual && (dismissedThisSession() || shownThisSession || !menuActive())) return false;
   const offer = el('install-offer');
   if (!offer) return false;
   shownThisSession = true;
@@ -102,76 +116,68 @@ export function openInstallOffer(manual = false) {
   return true;
 }
 function scheduleOffer() {
-  if (autoTimer !== null || shownThisSession || dismissedRecently()) return;
+  if (autoTimer !== null || shownThisSession || dismissedThisSession() || !menuActive()) return;
   autoTimer = setTimeout(() => {
     autoTimer = null;
     openInstallOffer(false);
-  }, 2800);
+  }, 650);
 }
-function onInstallAvailable(e) {
-  e.preventDefault();
-  deferredInstall = e;
+function onInstallAvailable(event) {
+  event.preventDefault();
+  deferredInstall = event;
   if (!initialized) return;
   refreshInstallControls();
   scheduleOffer();
 }
-// Register as soon as the JS bundle evaluates, not on DOMContentLoaded.
 window.addEventListener('beforeinstallprompt', onInstallAvailable);
 window.addEventListener('appinstalled', () => {
   installedThisSession = true;
   deferredInstall = null;
+  try { localStorage.setItem(INSTALLED_KEY, String(Date.now())); } catch {}
   hideInstallOffer();
   refreshInstallControls();
-  try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch {}
 });
+
 async function doPrimaryAction() {
   const p = platform();
-  if (p.ios) { dismiss(); return; }
-  if (deferredInstall) {
-    const prompt = deferredInstall;
-    deferredInstall = null;
-    try {
-      // prompt() is called directly from the user's click.
-      prompt.prompt();
-      const choice = await prompt.userChoice;
-      if (choice?.outcome === 'accepted') {
-        installedThisSession = true;
-        dismiss();
-        refreshInstallControls();
-      } else {
-        dismiss();
-        refreshInstallControls();
-      }
-    } catch {
-      refreshInstallControls();
-      openInstallOffer(true);
-    }
+  if (p.ios || !deferredInstall) {
+    dismiss(); // Steps are already visible for browsers without the native prompt.
     return;
   }
-  showSteps('<p><strong>На Android:</strong></p><ol><li>Открой меню браузера <strong>⋮</strong>.</li><li>Нажми <strong>«Установить приложение»</strong> или <strong>«Добавить на главный экран»</strong>.</li><li>Подтверди установку.</li></ol><p>Если пункта нет, попробуй открыть сайт в Chrome. Возможность установки зависит от браузера.</p>');
-  const action = el('install-offer-action');
-  if (action) action.textContent = 'Понятно';
-  if (action) action.dataset.guideVisible = '1';
+  const prompt = deferredInstall;
+  deferredInstall = null; // A BeforeInstallPromptEvent may be used only once.
+  try {
+    prompt.prompt(); // Must run in the direct user-click handler.
+    const choice = await prompt.userChoice;
+    if (choice?.outcome === 'accepted') {
+      installedThisSession = true;
+      try { localStorage.setItem(INSTALLED_KEY, String(Date.now())); } catch {}
+    }
+    dismiss();
+    refreshInstallControls();
+  } catch {
+    // Keep fallback guidance available when the browser declines a native prompt.
+    refreshInstallControls();
+    openInstallOffer(true);
+  }
 }
 export function initInstall() {
   if (initialized) return;
   initialized = true;
-  const action = el('install-offer-action');
-  action?.addEventListener('click', () => {
-    if (action.dataset.guideVisible === '1') {
-      action.dataset.guideVisible = '';
-      dismiss();
-      return;
-    }
-    doPrimaryAction();
-  });
+  el('install-offer-action')?.addEventListener('click', () => { void doPrimaryAction(); });
   el('install-offer-close')?.addEventListener('click', dismiss);
   el('install-offer-later')?.addEventListener('click', dismiss);
-  document.addEventListener('quiz:screen', e => {
-    if (e.detail?.id !== 'screen-menu') hideInstallOffer();
-    else scheduleOffer();
+  document.addEventListener('quiz:screen', event => {
+    if (event.detail?.id !== 'screen-menu') {
+      if (autoTimer !== null) clearTimeout(autoTimer);
+      autoTimer = null;
+      hideInstallOffer();
+    } else scheduleOffer();
   });
-  window.addEventListener('pageshow', refreshInstallControls);
+  window.addEventListener('pageshow', () => {
+    refreshInstallControls();
+    scheduleOffer();
+  });
   refreshInstallControls();
-  if (menuActive()) scheduleOffer();
+  scheduleOffer();
 }

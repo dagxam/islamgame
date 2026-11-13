@@ -15,6 +15,10 @@ for (const [name,engine,ua] of [['iPhone Safari',webkit,IOS],['Android Chromium'
     const page=await context.newPage();
     await ready(page);
     await page.locator('#install-offer').waitFor({state:'visible',timeout:10000});
+    // Prompt must be automatic immediately after game menu appears.
+    if(await page.locator('#screen-login.active').isVisible())
+      throw Error('Installer interrupted game login');
+
     const guide=page.locator('#install-offer-guide');
     const action=page.locator('#install-offer-action');
     if(name==='iPhone Safari'){
@@ -26,12 +30,11 @@ for (const [name,engine,ua] of [['iPhone Safari',webkit,IOS],['Android Chromium'
         throw Error('iOS has two redundant dismiss buttons');
       console.log('PASS Safari automatically shows Share > Add to Home Screen instructions');
     }else{
-      if((await action.textContent()).trim()!=='Как установить')
-        throw Error('Android without install event should explain browser-menu fallback');
-      await action.click();
+      if((await action.textContent()).trim()!=='Понятно')
+        throw Error('Android without install event should show steps immediately');
       if(!await guide.isVisible() || !(await guide.textContent()).includes('Установить приложение'))
-        throw Error('No Android browser-menu fallback');
-      console.log('PASS Android shows fallback steps without beforeinstallprompt');
+        throw Error('Android browser-menu fallback not shown automatically');
+      console.log('PASS Android automatically shows fallback steps without beforeinstallprompt');
     }
     await page.locator('#install-offer-close').click();
     if(await page.locator('#install-offer').isVisible())throw Error('Dismiss did not close offer');
@@ -95,5 +98,41 @@ for (const [name,engine,ua] of [['iPhone Safari',webkit,IOS],['Android Chromium'
       await context2.close();
     }
   } finally {await browser.close();}
+}
+// WebView and in-app Android browsers must not silently suppress the invitation.
+{
+  const browser = await chromium.launch({headless:true});
+  const context = await browser.newContext({
+    userAgent:'Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36',
+    viewport:{width:360,height:780},isMobile:true,hasTouch:true,serviceWorkers:'block'
+  });
+  const page = await context.newPage();
+  await ready(page);
+  await page.locator('#install-offer').waitFor({state:'visible',timeout:5000});
+  const guide = await page.locator('#install-offer-guide').textContent();
+  if(!guide.includes('Открыть в браузере') || !guide.includes('Chrome'))
+    throw Error('Embedded Android browser missing open-externally guidance');
+  console.log('PASS Android embedded browser displays external-browser install help');
+  await context.close();await browser.close();
+}
+// Dismissal is per browsing tab, not for a full week: new visits show the invitation.
+{
+  const browser = await webkit.launch({headless:true});
+  const context = await browser.newContext({
+    userAgent:IOS,viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'
+  });
+  const a = await context.newPage();
+  await ready(a);
+  await a.locator('#install-offer').waitFor({state:'visible',timeout:5000});
+  await a.locator('#install-offer-close').click();
+  await a.reload({waitUntil:'domcontentloaded'});
+  await a.locator('#screen-menu.active').waitFor();
+  await a.waitForTimeout(1000);
+  if(await a.locator('#install-offer').isVisible()) throw Error('Same-tab dismissal was forgotten');
+  const b = await context.newPage();
+  await ready(b);
+  await b.locator('#install-offer').waitFor({state:'visible',timeout:5000});
+  console.log('PASS fresh tab automatically offers install after prior tab dismissed');
+  await context.close();await browser.close();
 }
 console.log('ALL INSTALLATION UI TESTS PASSED');
