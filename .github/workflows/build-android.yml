@@ -49,6 +49,24 @@ jobs:
           text=text.replace('android:roundIcon="@mipmap/ic_launcher_round"','android:roundIcon="@drawable/quiz_app_icon"')
           path.write_text(text)
           PY
+      - name: Set debug application version
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,json,os
+          target=Path('mobile/android/app/build.gradle')
+          content=target.read_text()
+          version=json.loads(Path('mobile/package.json').read_text())['version']
+          version_code=100000+int(os.environ['GITHUB_RUN_NUMBER'])
+          content,n=re.subn(r'versionCode\s+\d+',f'versionCode {version_code}',content,count=1)
+          assert n==1
+          content,n=re.subn(r'versionName\s+"[^"]+"',f'versionName "{version}"',content,count=1)
+          assert n==1
+          target.write_text(content)
+          print('Debug APK metadata',version,version_code)
+          PY
       - name: Build installable debug APK
         working-directory: mobile/android
         run: |
