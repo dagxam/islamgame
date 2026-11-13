@@ -1,45 +1,11 @@
 import { showNotification } from './app.js';
 import { api } from './api-client.js';
 
-let deferredPrompt;
-
-window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    checkInstallStatus();
-});
+import { openInstallOffer, refreshInstallControls } from './install.js';
 
 export function getSettings() {
     const defaults = { sound: true, music: false, theme: 'dark', fullscreen: false, timeMode: 60 };
     try { const value = JSON.parse(localStorage.getItem('quiz_settings')); return value && typeof value === 'object' ? { ...defaults, ...value } : defaults; } catch { return defaults; }
-}
-
-function checkInstallStatus() {
-    const installBlock = document.getElementById('install-app-block');
-    const btnInstall = document.getElementById('btn-install-app');
-    if (!installBlock) return;
-
-    const isIos = /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase());
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-
-    if (isStandalone) { installBlock.style.display = 'none'; return; }
-
-    if (isIos) {
-        installBlock.style.display = 'block';
-        if (btnInstall) btnInstall.style.display = 'none';
-        if (!document.getElementById('ios-install-instruction')) {
-            const text = document.createElement('p');
-            text.id = 'ios-install-instruction';
-            text.style = 'font-size: 0.95rem; color: #ccc; margin-top: 10px; line-height: 1.6; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; border: 1px solid #3258a8; text-align: left;';
-            text.innerHTML = '🍎 <b>Для установки на iPhone:</b><br><br>1. Нажмите иконку <b>Поделиться</b> (квадрат со стрелочкой вверх).<br>2. Выберите <b>«На экран "Домой"»</b> ➕.';
-            installBlock.appendChild(text);
-        }
-    } else if (deferredPrompt) {
-        installBlock.style.display = 'block';
-        if (btnInstall) btnInstall.style.display = 'block';
-    } else {
-        installBlock.style.display = 'none';
-    }
 }
 
 export function initSettings() {
@@ -106,18 +72,10 @@ export function initSettings() {
     }
 
     const btnInstall = document.getElementById('btn-install-app');
-    if (btnInstall) {
-        btnInstall.addEventListener('click', async () => {
-            if (deferredPrompt) {
-                deferredPrompt.prompt();
-                const { outcome } = await deferredPrompt.userChoice;
-                if (outcome === 'accepted') { deferredPrompt = null; document.getElementById('install-app-block').style.display = 'none'; }
-            }
-        });
-    }
+    if (btnInstall) btnInstall.addEventListener('click', () => openInstallOffer(true));
 
     window.addEventListener('openSettings', () => {
-        checkInstallStatus();
+        refreshInstallControls();
         const settingsAvatars = document.getElementById('settings-avatars');
         if (!settingsAvatars) return;
         const avatarsList = ["🌙", "🕌", "🕋", "📖", "📿", "🌟"];
