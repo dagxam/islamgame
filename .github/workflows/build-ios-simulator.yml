@@ -28,8 +28,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xcodebuild \
-            -workspace mobile/ios/App/App.xcworkspace -scheme App \
+          # Capacitor 8 can use Swift Package Manager: no .xcworkspace exists.
+          if [[ -d mobile/ios/App/App.xcworkspace ]]; then
+            PROJECT=(-workspace mobile/ios/App/App.xcworkspace)
+          else
+            test -d mobile/ios/App/App.xcodeproj
+            PROJECT=(-project mobile/ios/App/App.xcodeproj)
+          fi
+          xcodebuild "${PROJECT[@]}" -scheme App \
             -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/IslamQuizDerived" \
