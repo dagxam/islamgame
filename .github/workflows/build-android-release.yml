@@ -1,0 +1,121 @@
+name: Build signed Android APK (release)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/build-android-release.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate-signing:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Require permanent release signing credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing release signing secret: ${name}. Signing cannot proceed."
+              exit 1
+            fi
+          done
+          echo "Android release keystore credentials are configured."
+
+  release:
+    needs: validate-signing
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Create Capacitor Android project
+        working-directory: mobile
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx cap sync android
+      - name: Set app icon, monotonic version code and release metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p mobile/android/app/src/main/res/drawable-nodpi
+          cp assets/images/main-logo.png mobile/android/app/src/main/res/drawable-nodpi/quiz_app_icon.png
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,re,json
+          manifest=Path('mobile/android/app/src/main/AndroidManifest.xml')
+          text=manifest.read_text()
+          assert 'android:icon="@mipmap/ic_launcher"' in text
+          text=text.replace('android:icon="@mipmap/ic_launcher"','android:icon="@drawable/quiz_app_icon"')
+          text=text.replace('android:roundIcon="@mipmap/ic_launcher_round"','android:roundIcon="@drawable/quiz_app_icon"')
+          manifest.write_text(text)
+          gradle=Path('mobile/android/app/build.gradle')
+          body=gradle.read_text()
+          version_code=100000+int(os.environ['GITHUB_RUN_NUMBER'])
+          version=json.loads(Path('mobile/package.json').read_text())['version']
+          body,n=re.subn(r'versionCode\s+\d+',f'versionCode {version_code}',body,count=1)
+          assert n==1,'Missing Android versionCode'
+          body,n=re.subn(r'versionName\s+"[^"]+"',f'versionName "{version}"',body,count=1)
+          assert n==1,'Missing Android versionName'
+          gradle.write_text(body)
+          print('Android release version',version,'code',version_code)
+          PY
+      - name: Build unsigned release APK
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+      - name: Sign permanent release APK and verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'rm -f "$RUNNER_TEMP/islamquiz-release.jks"' EXIT
+          umask 077
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/islamquiz-release.jks"
+          test -s "$RUNNER_TEMP/islamquiz-release.jks"
+          TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          UNSIGNED="mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$UNSIGNED"
+          "$TOOLS/zipalign" -f -p 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          mkdir -p dist
+          "$TOOLS/apksigner" sign \
+            --ks "$RUNNER_TEMP/islamquiz-release.jks" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:ANDROID_KEY_PASSWORD \
+            --out dist/islamquiz-release.apk "$RUNNER_TEMP/aligned.apk"
+          "$TOOLS/apksigner" verify --verbose --print-certs dist/islamquiz-release.apk
+          "$TOOLS/zipalign" -c -p 4 dist/islamquiz-release.apk
+          unzip -p dist/islamquiz-release.apk assets/public/index.html | grep -q 'Проверить ещё раз'
+          test -s dist/islamquiz-release.apk
+          echo "Signed release APK verified; backup the signing keystore outside GitHub."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: islamquiz-android-signed-release
+          path: dist/islamquiz-release.apk
+          if-no-files-found: error
+          retention-days: 30
