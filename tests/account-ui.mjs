@@ -124,8 +124,19 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
     await guest.locator('#btn-play').click();
     await guest.locator('#screen-register.active').waitFor();
     await guest.locator('#btn-guest-from-register').click();
-    if(!await guest.locator('#register-account-fields').isHidden())
-      throw Error(tag+' guest flow requires a password');
+    await guest.waitForTimeout(150);
+    const guestMode=await guest.evaluate(()=>({
+      mode:document.getElementById('screen-register').dataset.registration,
+      hidden:document.getElementById('register-account-fields').hidden,
+      display:getComputedStyle(document.getElementById('register-account-fields')).display,
+      inline:document.getElementById('register-account-fields').style.display,
+      userDisabled:document.getElementById('register-username').disabled,
+      passDisabled:document.getElementById('register-password').disabled,
+      text:document.getElementById('btn-guest-from-register').textContent
+    }));
+    if(guestMode.mode!=='guest'||!guestMode.hidden||
+        guestMode.display!=='none'||!guestMode.userDisabled||!guestMode.passDisabled)
+      throw Error(tag+' guest-mode state is invalid '+JSON.stringify(guestMode));
     await guest.locator('#input-name').fill('Guest'+tag);
     await guest.locator('#btn-save-name').click();
     await guest.locator('#screen-game.active').waitFor({timeout:12000});
