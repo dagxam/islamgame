@@ -6,20 +6,6 @@ export function initMenu() {
     refreshGameConfig();
     window.addEventListener('focus', refreshGameConfig);
     const btnPlay = document.getElementById('btn-play');
-    const btnSaveName = document.getElementById('btn-save-name');
-    const inputName = document.getElementById('input-name');
-    let selectedAvatar = '🌙';
-    document.querySelectorAll('#register-avatars .avatar-item').forEach(item => {
-        item.addEventListener('click', () => {
-            document.querySelectorAll('#register-avatars .avatar-item').forEach(i => {
-                i.classList.remove('selected');
-                i.setAttribute('aria-pressed', 'false');
-            });
-            item.classList.add('selected');
-            item.setAttribute('aria-pressed', 'true');
-            selectedAvatar = item.dataset.avatar;
-        });
-    });
     document.getElementById('btn-settings').addEventListener('click', () => {
         window.dispatchEvent(new Event('openSettings'));
         showScreen('screen-settings');
@@ -43,29 +29,7 @@ export function initMenu() {
             document.dispatchEvent(new CustomEvent('quiz:open-login', {detail:{autoPlay:true}}));
         } finally { btnPlay.disabled = false; }
     });
-    document.getElementById('register-form').addEventListener('submit', async (event) => {
-        event.preventDefault();
-        btnSaveName.disabled = true;
-        try {
-            const linked = document.getElementById('screen-register').dataset.registration === 'account';
-            const data = { name: inputName.value.trim(), avatar: selectedAvatar };
-            if (linked) {
-                data.username = document.getElementById('register-username').value.trim().toLowerCase();
-                data.password = document.getElementById('register-password').value;
-            }
-            const response = await api(linked ? 'register_account' : 'register', data);
-            if (linked) {
-                document.getElementById('register-password').value = '';
-                localStorage.setItem('quiz_account_username', response.profile.username);
-            }
-            const { name, avatar } = response.profile;
-            localStorage.setItem('quiz_playerName', name);
-            localStorage.setItem('quiz_playerAvatar', avatar);
-            document.dispatchEvent(new CustomEvent('quiz:profile-changed'));
-            await startGame(name);
-        } catch (error) { showNotification(error.message); }
-        finally { btnSaveName.disabled = false; }
-    });
+
 }
 
 async function refreshGameConfig() {

@@ -38,13 +38,12 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
     await page2.goto(root,{waitUntil:'domcontentloaded'});
     await page2.locator('#screen-menu.active').waitFor();
     await page2.locator('#btn-play').click();
-    await page2.locator('#screen-register.active').waitFor();
-    if((await page2.locator('#btn-save-name').textContent()).trim()!=='Создать аккаунт')
-      throw Error(tag+' new device should default to create account');
-    await page2.locator('#btn-login-from-register').click();
     await page2.locator('#screen-login.active').waitFor();
+    if(!(await page2.locator('#account-login-form').isVisible()) ||
+       await page2.locator('#register-form').isVisible())
+      throw Error(tag+' login should be the default tab');
     if((await page2.locator('#btn-account-login').textContent()).trim()!=='Войти и играть')
-      throw Error(tag+' existing account should show single Login and Play button');
+      throw Error(tag+' existing account should show Login and Play button');
     await page2.locator('#account-login-username').fill(username);
     await page2.locator('#account-login-password').fill('invalid-password');
     await page2.locator('#btn-account-login').click();
@@ -93,36 +92,28 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
     if(await create.locator('#btn-menu-login').count()!==0)
       throw Error(tag+' obsolete menu login button still exists');
     await create.locator('#btn-play').click();
-    await create.locator('#screen-register.active').waitFor();
-    if(await create.locator('#btn-create-account').count())
-      throw Error(tag+' old duplicate Create account button remains');
-    if(await create.locator('#register-account-fields').isHidden())
-      throw Error(tag+' account creation fields are hidden');
+    await create.locator('#screen-login.active').waitFor();
+    if(await create.locator('#screen-register').count())
+      throw Error(tag+' obsolete separate register screen still exists');
+    await create.locator('#account-tab-create').click();
+    if(!await create.locator('#register-form').isVisible() ||
+       await create.locator('#account-login-form').isVisible())
+      throw Error(tag+' account creation tab not displayed');
     const createdName='New'+tag;
     const createdUser='create_'+tag+'_2026';
     await create.locator('#input-name').fill(createdName);
     await create.locator('#register-username').fill(createdUser);
     await create.locator('#register-password').fill('long-account-pass-2026');
-    create.on('response',async resp=>{
-      if(resp.url().includes('action=register_account'))
-        console.log('TEST create account server response', resp.status(), (await resp.text()).slice(0,400));
-    });
-    const creating=await create.evaluate(()=>({
-      screen:document.getElementById('screen-register').dataset.registration,
-      user:document.getElementById('register-username').value,
-      passLength:document.getElementById('register-password').value.length,
-      name:document.getElementById('input-name').value,
-      hidden:document.getElementById('register-account-fields').hidden,
-      usernameDisabled:document.getElementById('register-username').disabled
-    }));
-    console.log('TEST create account form',JSON.stringify(creating));
+    await create.locator('#register-avatars [data-avatar="🌟"]').click();
+    if((await create.locator('#register-avatars [data-avatar="🌟"]').getAttribute('aria-pressed'))!=='true')
+      throw Error(tag+' avatar selection did not update');
     await create.locator('#btn-save-name').click();
     await create.locator('#screen-game.active').waitFor({timeout:12000});
     const createdProfile=await create.evaluate(async()=>{
       const r=await fetch('/api.php?action=profile',{credentials:'same-origin'});
       return r.json();
     });
-    if(!createdProfile.profile.linked||createdProfile.profile.username!==createdUser)
+    if(!createdProfile.profile.linked||createdProfile.profile.username!==createdUser || createdProfile.profile.avatar!=='🌟')
       throw Error(tag+' create-account did not save login');
     console.log('PASS '+tag+' Play opens login with one-step account creation');
     await createCtx.close();
@@ -135,25 +126,16 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
     await guest.goto(root,{waitUntil:'domcontentloaded'});
     await guest.locator('#screen-menu.active').waitFor();
     await guest.locator('#btn-play').click();
-    await guest.locator('#screen-register.active').waitFor();
-    await guest.locator('#btn-guest-from-register').click();
-    await guest.waitForTimeout(150);
-    const guestMode=await guest.evaluate(()=>({
-      mode:document.getElementById('screen-register').dataset.registration,
-      hidden:document.getElementById('register-account-fields').hidden,
-      display:getComputedStyle(document.getElementById('register-account-fields')).display,
-      inline:document.getElementById('register-account-fields').style.display,
-      userDisabled:document.getElementById('register-username').disabled,
-      passDisabled:document.getElementById('register-password').disabled,
-      text:document.getElementById('btn-guest-from-register').textContent
-    }));
-    if(guestMode.mode!=='guest'||!guestMode.hidden||
-        guestMode.display!=='none'||!guestMode.userDisabled||!guestMode.passDisabled)
-      throw Error(tag+' guest-mode state is invalid '+JSON.stringify(guestMode));
-    await guest.locator('#input-name').fill('Guest'+tag);
-    await guest.locator('#btn-save-name').click();
+    await guest.locator('#screen-login.active').waitFor();
+    await guest.locator('#btn-play-guest').click();
     await guest.locator('#screen-game.active').waitFor({timeout:12000});
-    console.log('PASS '+tag+' guest can play without login and password');
+    const guestProfile=await guest.evaluate(async()=>{
+      const res=await fetch('/api.php?action=profile',{credentials:'same-origin'});
+      return res.json();
+    });
+    if(guestProfile.profile?.linked || !guestProfile.profile?.name?.startsWith('Гость_'))
+      throw Error(tag+' guest should have unlinked unique server profile');
+    console.log('PASS '+tag+' guest can play with one click, no registration form');
     await guestCtx.close();
   } finally {await browser.close();}
 }

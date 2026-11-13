@@ -51,63 +51,57 @@
         </div>
     </section>
 
-    <!-- Регистрация -->
-    <section id="screen-register" class="screen hidden">
-        <div class="container window">
-            <p class="eyebrow-intro">ПЕРВЫЙ ЗАПУСК</p>
-            <h2>Создай своего героя</h2>
-            <p id="register-description" class="account-help">Выбери имя и значок своего игрока.</p>
-            <form id="register-form" autocomplete="on">
-            <div class="avatar-grid" id="register-avatars">
-                <button type="button" class="avatar-item selected" data-avatar="🌙" aria-label="Выбрать значок 🌙" aria-pressed="true">🌙</button>
-                <button type="button" class="avatar-item" data-avatar="🕌" aria-label="Выбрать значок 🕌" aria-pressed="false">🕌</button>
-                <button type="button" class="avatar-item" data-avatar="🕋" aria-label="Выбрать значок 🕋" aria-pressed="false">🕋</button>
-                <button type="button" class="avatar-item" data-avatar="📖" aria-label="Выбрать значок 📖" aria-pressed="false">📖</button>
-                <button type="button" class="avatar-item" data-avatar="📿" aria-label="Выбрать значок 📿" aria-pressed="false">📿</button>
-                <button type="button" class="avatar-item" data-avatar="🌟" aria-label="Выбрать значок 🌟" aria-pressed="false">🌟</button>
-            </div>
-            <label for="input-name" class="field-label">Имя игрока</label>
-            <input type="text" id="input-name" placeholder="Как тебя зовут?" maxlength="15" minlength="1" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done">
-            <p class="register-hint">До 15 символов. Выбранное имя сохранится на этом устройстве.</p>
-            <div id="register-account-fields" class="register-account-fields" hidden>
-                <label class="field-label" for="register-username">Логин</label>
-                <input id="register-username" type="text" name="username" minlength="4" maxlength="20"
-                    pattern="[A-Za-z][A-Za-z0-9_]{3,19}" autocomplete="username" autocapitalize="none" spellcheck="false"
-                    placeholder="Например: islam_player" required>
-                <label class="field-label" for="register-password">Пароль</label>
-                <input id="register-password" type="password" name="password" minlength="12" maxlength="72"
-                    autocomplete="new-password" placeholder="Не менее 12 символов" required>
-                <p class="register-hint">Логин запоминается, пароль — через менеджер паролей телефона. Аккаунт и рейтинг хранятся на сервере.</p>
-            </div>
-            <button id="btn-save-name" type="submit" class="btn primary">Создать аккаунт</button>
-            </form>
-            <button id="btn-guest-from-register" type="button" class="btn account-guest-btn">Играть как гость</button>
-            <a id="btn-login-from-register" href="#" class="account-mode-link">Уже есть аккаунт? Войти</a>
-            <button class="btn btn-back">Назад</button>
-        </div>
-    </section>
-
-    <!-- Вход в ранее сохранённый аккаунт с другого устройства -->
+    <!-- Единый экран входа, регистрации и гостевой игры -->
     <section id="screen-login" class="screen hidden">
         <div class="container window account-window">
-            <p class="eyebrow-intro">ВОЗВРАЩЕНИЕ В ИГРУ</p>
-            <h2>Войти в профиль</h2>
-            <p class="account-help">Войди под своим логином, чтобы продолжить с прежним рейтингом на любом устройстве.</p>
+            <div class="account-emblem" aria-hidden="true">☪</div>
+            <p class="eyebrow-intro">ИСЛАМ КВИЗ</p>
+            <h2 id="account-entry-title">Начать игру</h2>
+            <p id="account-entry-description" class="account-subtitle">Войди в аккаунт или создай новый, чтобы сохранять результаты.</p>
+
+            <div class="account-tab-switch" role="tablist" aria-label="Способ входа">
+                <button type="button" id="account-tab-login" class="account-tab is-active" role="tab" aria-selected="true" aria-controls="account-login-form">Войти</button>
+                <button type="button" id="account-tab-create" class="account-tab" role="tab" aria-selected="false" aria-controls="register-form">Создать аккаунт</button>
+            </div>
+
             <form id="account-login-form" autocomplete="on">
                 <label class="field-label" for="account-login-username">Логин</label>
                 <input id="account-login-username" name="username" type="text" minlength="4" maxlength="20"
-                    pattern="[A-Za-z][A-Za-z0-9_]{3,19}" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+                    pattern="[A-Za-z][A-Za-z0-9_]{3,19}" autocomplete="username" autocapitalize="none" spellcheck="false"
+                    placeholder="Твой логин" required>
                 <label class="field-label" for="account-login-password">Пароль</label>
                 <input id="account-login-password" name="password" type="password" minlength="12"
-                    autocomplete="current-password" required>
-                <button type="submit" id="btn-account-login" class="btn primary">Войти и играть</button>
+                    autocomplete="current-password" placeholder="Введи пароль" required>
+                <button type="submit" id="btn-account-login" class="btn primary account-main-action">Войти и играть</button>
             </form>
-            <a id="link-create-account" href="#" class="account-mode-link">Нет аккаунта? Создать аккаунт</a>
-            <div class="account-choices account-choices-single">
-                <button id="btn-play-guest" type="button" class="btn account-guest-btn">Играть как гость</button>
-            </div>
-            <p class="account-help account-login-note">Гости играют без рейтинга. Для входа пароль хранится в защищённом хранилище браузера, а не в коде игры.</p>
-            <button type="button" class="btn btn-back">Назад</button>
+
+            <form id="register-form" autocomplete="on" hidden>
+                <label class="field-label" for="input-name">Имя игрока</label>
+                <input type="text" id="input-name" name="nickname" placeholder="Как тебя зовут?"
+                    maxlength="15" minlength="1" autocomplete="nickname" autocapitalize="words" spellcheck="false" required>
+                <label class="field-label" for="register-username">Придумай логин</label>
+                <input id="register-username" type="text" name="username" minlength="4" maxlength="20"
+                    pattern="[A-Za-z][A-Za-z0-9_]{3,19}" autocomplete="username" autocapitalize="none"
+                    spellcheck="false" placeholder="Например: player_2026" required>
+                <label class="field-label" for="register-password">Придумай пароль</label>
+                <input id="register-password" type="password" name="password" minlength="12" maxlength="72"
+                    autocomplete="new-password" placeholder="Не менее 12 символов" required>
+                <div class="account-avatar-heading">Выбери иконку игрока</div>
+                <div class="avatar-grid" id="register-avatars" role="group" aria-label="Иконка игрока">
+                    <button type="button" class="avatar-item selected" data-avatar="🌙" aria-label="Луна" aria-pressed="true">🌙</button>
+                    <button type="button" class="avatar-item" data-avatar="🕌" aria-label="Мечеть" aria-pressed="false">🕌</button>
+                    <button type="button" class="avatar-item" data-avatar="🕋" aria-label="Кааба" aria-pressed="false">🕋</button>
+                    <button type="button" class="avatar-item" data-avatar="📖" aria-label="Книга" aria-pressed="false">📖</button>
+                    <button type="button" class="avatar-item" data-avatar="📿" aria-label="Чётки" aria-pressed="false">📿</button>
+                    <button type="button" class="avatar-item" data-avatar="🌟" aria-label="Звезда" aria-pressed="false">🌟</button>
+                </div>
+                <button id="btn-save-name" type="submit" class="btn primary account-main-action">Создать и играть</button>
+            </form>
+
+            <div class="account-guest-divider"><span>или без аккаунта</span></div>
+            <button id="btn-play-guest" type="button" class="btn account-guest-btn">Играть как гость</button>
+            <p class="account-privacy-note">В гостевом режиме результаты не попадают в Зал славы. Профиль можно создать позже.</p>
+            <button type="button" class="account-back btn-back">← В главное меню</button>
         </div>
     </section>
 

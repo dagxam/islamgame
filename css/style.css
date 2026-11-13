@@ -484,6 +484,75 @@ html,body{min-height:100%;min-height:100dvh;}
  color:#61432d;background:#f8ede0;
 }
 
+
+/* Unified Play -> Login / Create account / Guest flow. */
+#screen-login {padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom));}
+#screen-login .account-window {
+  width:min(100%,440px);max-width:440px!important;
+  border:1px solid rgba(217,153,89,.74);border-radius:24px;
+  background:linear-gradient(155deg,rgba(23,43,37,.97),rgba(7,13,12,.985) 72%);
+  box-shadow:0 26px 78px rgba(0,0,0,.55),inset 0 1px 0 rgba(244,199,142,.15);
+  padding:clamp(18px,4.5vw,32px)!important;
+  text-align:left;
+}
+#screen-login .account-emblem {
+  width:48px;height:48px;display:grid;place-items:center;
+  border:1px solid rgba(219,158,95,.56);border-radius:15px;
+  color:#edbc83;background:rgba(186,107,53,.11);
+  font-size:1.45rem;margin:0 auto 12px;
+}
+#screen-login .eyebrow-intro{text-align:center;font-size:.72rem;letter-spacing:.2em;}
+#screen-login h2{font:700 clamp(1.55rem,5vw,2rem)/1.17 var(--font-serif);text-align:center;margin:0 0 7px;color:#f0bd83;}
+#screen-login .account-subtitle{color:#d3c6af;text-align:center;font-size:.89rem;line-height:1.45;margin:0 0 17px;min-height:37px;}
+#screen-login .account-tab-switch{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;border:1px solid rgba(214,163,102,.24);border-radius:14px;background:#06110f;margin:0 0 16px;}
+#screen-login .account-tab{appearance:none;display:block;width:100%;margin:0!important;border:1px solid transparent;border-radius:10px;padding:11px 6px;min-height:44px;color:#bcb5a5;background:transparent;font-size:.89rem;font-weight:700;cursor:pointer;box-shadow:none;}
+#screen-login .account-tab.is-active{border-color:rgba(235,165,98,.6);color:#170f08;background:linear-gradient(180deg,#e9b47c,#bd7946);box-shadow:0 3px 11px rgba(0,0,0,.24);}
+#screen-login form{display:grid;gap:7px;}
+#screen-login form[hidden]{display:none!important;}
+#screen-login .field-label{margin:2px 0 0;font-size:.87rem;color:#e8d3b4;font-weight:650;}
+#screen-login input{
+ display:block;margin:0!important;width:100%;min-height:46px;
+ border:1px solid rgba(192,142,94,.5);border-radius:11px;
+ background:rgba(0,0,0,.28);color:#f8ebd7;padding:12px 14px;font-size:1rem;
+ outline:none!important;box-shadow:none;
+}
+#screen-login input::placeholder{color:#9d9c91;opacity:1;}
+#screen-login input:focus-visible{border-color:#e6ad73;box-shadow:0 0 0 3px rgba(224,150,96,.2);}
+#screen-login .account-main-action{margin:10px 0 0!important;min-height:51px;border-radius:12px;font-weight:800;font-size:1rem;box-shadow:0 6px 20px rgba(0,0,0,.2);}
+#screen-login .account-avatar-heading{font-weight:700;font-size:.88rem;color:#e8d3b4;margin:8px 0 0;}
+#screen-login #register-avatars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:4px 0 1px;}
+#screen-login #register-avatars .avatar-item{
+ display:grid;place-items:center;min-width:0;width:100%;height:auto;aspect-ratio:1/1;
+ font-size:clamp(1.1rem,4.8vw,1.55rem);border:1px solid rgba(205,154,101,.33);
+ background:rgba(7,14,13,.78);border-radius:12px;margin:0!important;padding:0;
+ color:inherit;box-shadow:none;transform:none;cursor:pointer;
+}
+#screen-login #register-avatars .avatar-item.selected{border-color:#eeb782;background:rgba(199,125,65,.24);box-shadow:0 0 0 2px rgba(230,173,115,.15);}
+#screen-login #register-avatars .avatar-item:focus-visible{outline:2px solid #edb57d!important;outline-offset:2px;}
+#screen-login .account-guest-divider{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:#b7af9d;font-size:.79rem;white-space:nowrap;text-align:center;}
+#screen-login .account-guest-divider:before,#screen-login .account-guest-divider:after{content:"";height:1px;flex:1;background:rgba(205,158,103,.24);}
+#screen-login .account-guest-btn{display:block;margin:0!important;min-height:47px;padding:10px;border-radius:11px;font-size:.96rem;font-weight:750;border:1px solid rgba(206,150,96,.55);color:#efc99f;background:rgba(214,134,79,.07);}
+#screen-login .account-guest-btn:hover{background:rgba(214,134,79,.15);}
+#screen-login .account-privacy-note{color:#b8b3a7;text-align:center;font-size:.77rem;line-height:1.45;margin:12px 0 0;}
+#screen-login .account-back{display:block;width:100%;min-height:36px;margin:13px 0 0!important;border:0;background:transparent;color:#d2a87d;font-size:.85rem;font-weight:650;cursor:pointer;padding:6px;}
+#screen-login .account-back:hover{color:#f2c79b;}
+#screen-login button:disabled{opacity:.55;cursor:wait;}
+#screen-login button:focus-visible{outline:2px solid #edb57d!important;outline-offset:3px;}
+[data-theme="light"] #screen-login .account-window{background:linear-gradient(160deg,#fffbf3,#f2e5d2);border-color:#a16f41;box-shadow:0 18px 55px #412d1d44;}
+[data-theme="light"] #screen-login h2{color:#694023;}
+[data-theme="light"] #screen-login .account-subtitle,[data-theme="light"] #screen-login .account-privacy-note{color:#685443;}
+[data-theme="light"] #screen-login .field-label,[data-theme="light"] #screen-login .account-avatar-heading{color:#513b2a;}
+[data-theme="light"] #screen-login .account-tab-switch{background:#e9dbc8;border-color:#b69b7c;}
+[data-theme="light"] #screen-login .account-tab{color:#654a36;}
+[data-theme="light"] #screen-login .account-tab.is-active{color:#26150b;}
+[data-theme="light"] #screen-login input{background:#fffdf8;color:#2f271e;border-color:#bb966e;}
+[data-theme="light"] #screen-login #register-avatars .avatar-item{background:#f6eadb;color:#342518;}
+[data-theme="light"] #screen-login #register-avatars .avatar-item.selected{background:#ead0b2;}
+[data-theme="light"] #screen-login .account-guest-btn{background:#f7e9d8;color:#604024;}
+[data-theme="light"] #screen-login .account-back{color:#76502d;}
+@media(max-height:690px){#screen-login .account-window{margin:3px auto;}#screen-login .account-emblem{display:none;}#screen-login .account-subtitle{min-height:0;}}
+@media(max-width:340px){#screen-login .account-window{padding:15px!important;}#screen-login .account-tab{font-size:.82rem;}#screen-login #register-avatars{gap:4px;}}
+
 /* Phone installation offer — same copper framing and deep-green game palette. */
 #install-app-block[hidden],#install-offer[hidden],#install-offer-guide[hidden],
 #install-offer-later[hidden] {display:none!important;}
