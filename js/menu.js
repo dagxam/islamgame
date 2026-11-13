@@ -33,6 +33,7 @@ export function initMenu() {
         try {
             const response = await api('profile');
             if (response.profile) {
+                document.getElementById('btn-menu-login').hidden = !!response.profile.linked;
                 localStorage.setItem('quiz_playerName', response.profile.name);
                 localStorage.setItem('quiz_playerAvatar', response.profile.avatar);
                 await startGame(response.profile.name);

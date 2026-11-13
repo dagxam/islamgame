@@ -10,6 +10,7 @@ const CORE = [
   './js/settings_new.js',
   './js/leaderboard_new.js',
   './js/updates.js',
+  './js/accounts.js',
   './js/bootstrap.js?v=bootstrap-version-placeholder',
   './assets/images/main-logo.webp'
 ];
