@@ -209,6 +209,17 @@ function finishGame(array &$state, string $id): array {
             'bestScore'=>max(0,(int)($state['leaderboard'][$pid]['records'][$mode] ?? 0)),
             'timeMode'=>$session['duration']];
     }
+    // Guests may finish a round, but only password-linked accounts are ranked.
+    if (!isset($state['players'][$pid]['passwordHash'])) {
+        $result = ['finished'=>true, 'name'=>$player['name'], 'score'=>$score,
+            'correct'=>$correctCount, 'wrong'=>$wrongCount,
+            'bestScore'=>0, 'timeMode'=>$session['duration'], 'guest'=>true];
+        $state['players'][$pid]['lastResult'] = [
+            'session'=>$id, 'expires'=>time()+600, 'result'=>$result
+        ];
+        unset($state['sessions'][$id]);
+        return $result;
+    }
     if (!isset($state['leaderboard'][$pid])) {
         $state['leaderboard'][$pid] = ['records' => [], 'games' => 0, 'lastDate' => ''];
     }
@@ -230,7 +241,7 @@ function finishGame(array &$state, string $id): array {
 function publicLeaderboard(array $state): array {
     $output = [];
     foreach ($state['leaderboard'] as $id => $entry) {
-        if (!isset($state['players'][$id])) continue;
+        if (!isset($state['players'][$id]['passwordHash'])) continue;
         if (quizActiveBan($state,(string)$id) !== null || isset($state['reviews'][$id])) continue;
         $validRecords=[];
         foreach (($entry['records'] ?? []) as $mode=>$score) {
@@ -359,15 +370,29 @@ if ($action === 'account_logout') {
         'httponly'=>true,'samesite'=>'Strict']);
     respond(['ok'=>true]);
 }
-if ($action === 'register') {
+if ($action === 'register' || $action === 'register_account') {
     $name = trim((string)($input['name'] ?? ''));
     $avatar = (string)($input['avatar'] ?? '🌙');
     if (!preg_match('/\A[\p{L}\p{N} ._-]{1,15}\z/u', $name)) fail(422, 'Имя: 1–15 букв, цифр или символов . _ -');
     if (!in_array($avatar, AVATARS, true)) fail(422, 'Недопустимый аватар');
-    $profile = withState(static function (&$s) use ($name, $avatar) {
+    $linked = $action === 'register_account';
+    $username = strtolower(trim((string)($input['username'] ?? '')));
+    $password = $input['password'] ?? null;
+    if ($linked && !validUsername($username)) fail(422,'Логин: 4–20 латинских букв, цифр или _');
+    if ($linked && (!is_string($password) || !validPassword($password)))
+        fail(422,'Пароль: от 12 до 72 байт');
+    $profile = withState(static function (&$s) use ($name, $avatar, $linked, $username, $password) {
         rateCheck($s, 'register', 200, 3600);
         $existingId = cookiePlayer($s);
         if ($existingId !== null) quizCheckBan($s,$existingId);
+        if ($existingId !== null && isset($s['players'][$existingId]['passwordHash']))
+            fail(409,'Вы уже вошли в аккаунт. Используйте настройки профиля.');
+        if ($linked) {
+            foreach ($s['players'] as $id=>$player) {
+                if (($player['username'] ?? '') === $username)
+                    fail(409,'Этот логин уже занят');
+            }
+        }
         foreach ($s['players'] as $id => $player) {
             if ($id !== $existingId && normalizeName($player['name']) === normalizeName($name)) fail(409, 'Это имя уже занято');
         }
@@ -380,7 +405,12 @@ if ($action === 'register') {
             $s['players'][$existingId] = ['name' => $name, 'avatar' => $avatar, 'secretHash' => hash('sha256', $secret)];
             makeCookie($existingId, $secret);
         }
-        return ['name' => $name, 'avatar' => $avatar];
+        if ($linked) {
+            $s['players'][$existingId]['username'] = $username;
+            $s['players'][$existingId]['passwordHash'] = password_hash($password, PASSWORD_DEFAULT);
+        }
+        return ['name'=>$name, 'avatar'=>$avatar, 'linked'=>$linked,
+            'username'=>$linked ? $username : null];
     });
     respond(['profile' => $profile]);
 }
