@@ -57,6 +57,7 @@
             <p class="eyebrow-intro">ПЕРВЫЙ ЗАПУСК</p>
             <h2>Создай своего героя</h2>
             <p id="register-description" class="account-help">Выбери имя и значок своего игрока.</p>
+            <form id="register-form" autocomplete="on">
             <div class="avatar-grid" id="register-avatars">
                 <button type="button" class="avatar-item selected" data-avatar="🌙" aria-label="Выбрать значок 🌙" aria-pressed="true">🌙</button>
                 <button type="button" class="avatar-item" data-avatar="🕌" aria-label="Выбрать значок 🕌" aria-pressed="false">🕌</button>
@@ -68,7 +69,7 @@
             <label for="input-name" class="field-label">Имя игрока</label>
             <input type="text" id="input-name" placeholder="Как тебя зовут?" maxlength="15" minlength="1" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done">
             <p class="register-hint">До 15 символов. Выбранное имя сохранится на этом устройстве.</p>
-            <div id="register-account-fields" class="register-account-fields">
+            <div id="register-account-fields" class="register-account-fields" hidden>
                 <label class="field-label" for="register-username">Логин</label>
                 <input id="register-username" type="text" name="username" minlength="4" maxlength="20"
                     pattern="[A-Za-z][A-Za-z0-9_]{3,19}" autocomplete="username" autocapitalize="none" spellcheck="false"
@@ -78,7 +79,8 @@
                     autocomplete="new-password" placeholder="Не менее 12 символов" required>
                 <p class="register-hint">Логин запоминается, пароль — через менеджер паролей телефона. Аккаунт и рейтинг хранятся на сервере.</p>
             </div>
-            <button id="btn-save-name" class="btn primary">Создать профиль и играть</button>
+            <button id="btn-save-name" type="submit" class="btn primary">Создать профиль и играть</button>
+            </form>
             <button id="btn-login-from-register" type="button" class="btn account-entry">Уже есть аккаунт? Войти</button>
             <button class="btn btn-back">Назад</button>
         </div>

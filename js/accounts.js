@@ -20,6 +20,9 @@ function registerScreen(mode) {
   const screen = byId('screen-register');
   screen.dataset.registration = mode;
   byId('register-account-fields').hidden = !linked;
+  // Hidden required fields must be disabled so guest forms can submit normally.
+  byId('register-username').disabled = !linked;
+  byId('register-password').disabled = !linked;
   byId('btn-save-name').textContent = linked ? 'Создать профиль и играть' : 'Играть как гость';
   byId('register-description').textContent = linked
     ? 'Придумай имя, выбери значок и защити свои рекорды логином и паролем.'

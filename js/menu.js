@@ -43,8 +43,8 @@ export function initMenu() {
             document.dispatchEvent(new CustomEvent('quiz:open-login', {detail:{autoPlay:true}}));
         } finally { btnPlay.disabled = false; }
     });
-    inputName.addEventListener('keydown', e => { if (e.key === 'Enter') btnSaveName.click(); });
-    btnSaveName.addEventListener('click', async () => {
+    document.getElementById('register-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
         btnSaveName.disabled = true;
         try {
             const linked = document.getElementById('screen-register').dataset.registration === 'account';
