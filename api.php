@@ -29,10 +29,10 @@ function body(): array {
     if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) fail(415, 'Требуется application/json');
     $raw = file_get_contents('php://input', false, null, 0, 20481);
     if (!is_string($raw) || strlen($raw) > 20480) fail(413, 'Слишком большой запрос');
-    try { $obj = json_decode($raw, true, 32, JSON_THROW_ON_ERROR); }
+    try { $obj = json_decode($raw, false, 32, JSON_THROW_ON_ERROR); }
     catch (Throwable $e) { fail(400, 'Некорректный JSON'); }
-    if (!is_array($obj) || array_is_list($obj)) fail(400, 'Ожидается объект JSON');
-    return $obj;
+    if (!($obj instanceof stdClass)) fail(400, 'Ожидается объект JSON');
+    return (array)$obj;
 }
 function sameOrigin(): void {
     $site = $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '';
