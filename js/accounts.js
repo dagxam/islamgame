@@ -27,7 +27,11 @@ function registerScreen(mode) {
   const linked = mode === 'account';
   const screen = byId('screen-register');
   screen.dataset.registration = mode;
-  byId('register-account-fields').hidden = !linked;
+  const accountFields = byId('register-account-fields');
+  accountFields.hidden = !linked;
+  // Explicit visibility prevents an older cached CSS rule from exposing
+  // password fields in guest mode on Safari or Android WebViews.
+  accountFields.style.display = linked ? 'grid' : 'none';
   // Hidden required fields must be disabled so guest forms can submit normally.
   byId('register-username').disabled = !linked;
   byId('register-password').disabled = !linked;
