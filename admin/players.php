@@ -16,8 +16,9 @@ foreach($state['players'] as $id=>$p) {
     if($ban)$stats['banned']++;
     if($review)$stats['review']++;
     if($query!=='') {
-        $haystack=mb_strtolower((string)$p['name'].' '.(string)($p['username']??'').' '.$id,'UTF-8');
-        $term=mb_strtolower($query,'UTF-8');
+        $haystack=(string)$p['name'].' '.(string)($p['username']??'').' '.$id;
+        $haystack=function_exists('mb_strtolower')?mb_strtolower($haystack,'UTF-8'):strtolower($haystack);
+        $term=function_exists('mb_strtolower')?mb_strtolower($query,'UTF-8'):strtolower($query);
         if(!str_contains($haystack,$term))continue;
     }
     $rows[]=['id'=>$id,'name'=>(string)($p['name']??'Игрок'),

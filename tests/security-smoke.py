@@ -123,8 +123,6 @@ state=read_state()
 beta_id=next(id for id,p in state["players"].items() if p["name"]=="BetaTest")
 status,body=send(admin,"/admin/players.php")
 expect(status,200,"Moderator screen")
-csrf=re.search(r'name="csrf" value="([^"]+)"',body)
-assert csrf
 status,body=send(admin,"/admin/player.php?id="+beta_id)
 expect(status,200,"Authenticated player editor")
 csrf=re.search(r'name="csrf" value="([^"]+)"',body)
@@ -144,3 +142,48 @@ status,body=send(beta,"/api.php?action=profile")
 expect(status,200,"Unban restored access")
 print("PASS moderator ban/unban is enforced and reversible")
 print("ALL security smoke tests passed")
+
+# Every administrative change must be authorized, backed up and reversible.
+def modify_player(action, pairs):
+    status, page = send(admin, "/admin/player.php?id="+beta_id)
+    expect(status,200,"Player editor before mutation")
+    csrf = re.search(r'name="csrf" value="([^"]+)"',page)
+    assert csrf, "Admin form is missing CSRF token"
+    fields=[("csrf",csrf.group(1)),("player",beta_id),("action",action)] + pairs
+    return send(admin,"/admin/player.php",form=fields)
+
+status,body=modify_player("profile",[("name","BetaEdited"),("avatar","🌟"),("username","")])
+expect(status,200,"Edit guest profile")
+assert "Данные игрока обновлены" in body
+status,body=modify_player("rating",[("score_60","23"),("score_120",""),("score_180",""),("games","2")])
+expect(status,200,"Admin score edit")
+state=read_state()
+assert state["leaderboard"][beta_id]["records"]["60"] == 23
+status,board=send(anonymous,"/api.php?action=leaderboard")
+expect(status,200,"Read public leaderboard")
+assert not any(p["name"]=="BetaEdited" for p in json.loads(board)), "Guest was published in Hall of Fame"
+
+status,body=modify_player("password",[("username","beta_admin_2026"),
+    ("password","new-admin-provided-password-2026")])
+expect(status,200,"Admin password reset")
+state=read_state()
+assert state["players"][beta_id]["username"]=="beta_admin_2026"
+assert "new-admin-provided-password-2026" not in json.dumps(state)
+status,body=send(beta,"/api.php?action=profile")
+expect(status,200,"Revoked old device cookie")
+assert json.loads(body)["profile"] is None
+logged=client()
+status,body=send(logged,"/api.php?action=account_login",obj={
+    "username":"beta_admin_2026","password":"new-admin-provided-password-2026"
+})
+expect(status,200,"Admin reset password enables login")
+status,board=send(anonymous,"/api.php?action=leaderboard")
+assert any(p["name"]=="BetaEdited" for p in json.loads(board)), "Linked edited rating not published"
+
+status,body=modify_player("delete",[("confirm","УДАЛИТЬ BetaEdited")])
+expect(status,200,"Admin player deletion redirects to list")
+state=read_state()
+assert beta_id not in state["players"] and beta_id not in state["leaderboard"]
+assert list(Path("data/private/backups").glob("player-*.php")), "Missing player backup"
+assert Path("data/private/admin-player-audit.php").exists(), "Missing admin audit trail"
+print("PASS admin profile, password, rating and delete with backup and audit")

@@ -262,6 +262,8 @@ function renderResult(result) {
     playSound('sfx-gameover');
     const reviewNote = document.getElementById('res-review-note');
     if (reviewNote) reviewNote.hidden = !result.underReview;
+    const guestNote=document.getElementById('res-guest-note');
+    if (guestNote) guestNote.hidden = !result.guest;
     document.getElementById('res-name').textContent = result.name;
     document.getElementById('res-correct').textContent = String(result.correct);
     document.getElementById('res-wrong').textContent = String(result.wrong);
