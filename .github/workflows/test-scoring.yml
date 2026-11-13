@@ -1,0 +1,33 @@
+name: Correct answer scoring (isolated)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'api.php'
+      - 'server/anti-cheat.php'
+      - 'admin/player-store.php'
+      - 'tests/score-correct.py'
+      - '.github/workflows/test-scoring.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      QUIZ_TEST_LOCAL_ONLY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate PHP
+        run: |
+          php -l api.php
+          php -l server/anti-cheat.php
+          php -l admin/player-store.php
+      - name: Start isolated PHP game
+        run: php -S 127.0.0.1:8765 -t . > /tmp/score-test.log 2>&1 &
+      - name: Test 7 of 10 and old record archival
+        run: python3 tests/score-correct.py
+      - name: Inspect logs if failure
+        if: failure()
+        run: tail -n 60 /tmp/score-test.log
