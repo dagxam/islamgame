@@ -53,7 +53,12 @@ try{
     const offlinePage=await offlineContext.newPage();
     await offlinePage.goto(root,{waitUntil:'domcontentloaded'});
     await offlinePage.locator('#screen-menu.active').waitFor({timeout:15000});
-    await offlinePage.evaluate(async()=>{ await navigator.serviceWorker.ready; });
+    await offlinePage.evaluate(async()=>{
+      await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_,reject)=>setTimeout(()=>reject(new Error('PWA worker did not activate')),12000))
+      ]);
+    });
     await offlinePage.waitForFunction(()=>navigator.serviceWorker.controller!==null,null,{timeout:10000});
     await offlineContext.setOffline(true);
     await offlinePage.reload({waitUntil:'domcontentloaded',timeout:20000});

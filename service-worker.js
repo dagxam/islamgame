@@ -22,7 +22,15 @@ self.addEventListener('message', (event) => {
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await Promise.all(CORE.map(path => cache.add(new Request(path, {cache:'reload'}))));
+    // Images are optional for the offline shell. The deploy pipeline generates
+    // PWA icons and optimized logo after checkout, so they can be absent in
+    // local/test builds. A missing picture must not prevent the worker installing.
+    await Promise.all(CORE.map(async path => {
+      try { await cache.add(new Request(path, {cache:'reload'})); }
+      catch (error) {
+        if (!path.startsWith('./assets/images/')) throw error;
+      }
+    }));
     await self.skipWaiting();
   })());
 });
