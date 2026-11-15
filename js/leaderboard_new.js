@@ -1,5 +1,6 @@
 import { api } from './api-client.js';
 let currentTab = 60;
+let requestSequence = 0;
 
 export function initLeaderboard() {
     const tabs = document.querySelectorAll('#leaderboard-tabs .tab-btn');
@@ -13,6 +14,8 @@ export function initLeaderboard() {
 }
 
 async function renderLeaderboard() {
+    const seq = ++requestSequence;
+    const requestedTab = currentTab;
     const tbody = document.querySelector('#leaderboard-table tbody');
     tbody.replaceChildren();
     const loading = document.createElement('tr');
@@ -24,10 +27,13 @@ async function renderLeaderboard() {
     tbody.appendChild(loading);
     let leaderboard;
     try { leaderboard = await api('leaderboard'); }
-    catch (e) { loadingCell.textContent = e.message; return; }
+    catch (e) { if (seq === requestSequence) loadingCell.textContent = e.message; return; }
+    if (seq !== requestSequence) return; // An older tab request must not replace the latest selection.
     const players = (Array.isArray(leaderboard) ? leaderboard : [])
-        .filter(p => p && p.records && Number.isFinite(Number(p.records[currentTab])))
-        .sort((a, b) => Number(b.records[currentTab]) - Number(a.records[currentTab]))
+        .filter(p => p && p.records && Number.isFinite(Number(p.records[requestedTab])))
+        .sort((a, b) => Number(b.records[requestedTab]) - Number(a.records[requestedTab]) ||
+            Number(b.games || 0) - Number(a.games || 0) ||
+            String(a.name || '').localeCompare(String(b.name || ''), 'ru'))
         .slice(0, 20);
     tbody.replaceChildren();
     if (players.length === 0) {
@@ -48,8 +54,8 @@ async function renderLeaderboard() {
         identity.append(avatar, document.createTextNode(String(player.name || 'Игрок')));
         const points = document.createElement('td');
         points.style.cssText = 'color:var(--gold);font-weight:bold;text-align:center;padding:10px;';
-        const old = Array.isArray(player.legacyModes) && player.legacyModes.includes(currentTab);
-        points.textContent = `🌙 ${Number(player.records[currentTab])}` + (old ? ' · старый' : '');
+        const old = Array.isArray(player.legacyModes) && player.legacyModes.includes(requestedTab);
+        points.textContent = `🌙 ${Number(player.records[requestedTab])}` + (old ? ' · старый' : '');
         if (old) points.title = 'Рекорд по прежней формуле. После новой игры он будет заменён количеством правильных ответов.';
         row.append(place, identity, points);
         tbody.appendChild(row);

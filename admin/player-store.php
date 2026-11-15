@@ -2,6 +2,7 @@
 declare(strict_types=1);
 /** Protected state access shared by the admin player manager. */
 require_once __DIR__ . '/../server/anti-cheat.php';
+require_once __DIR__ . '/../server/account-rules.php';
 
 const PLAYER_STATE_GUARD = "<?php http_response_code(404); exit; ?>\n";
 function playerStoreDir(): string { return dirname(__DIR__) . '/data/private'; }
@@ -25,13 +26,8 @@ function playerStoreLocked(callable $callback): mixed {
     try { return $callback(playerStoreLoad()); }
     finally { flock($lock,LOCK_UN);fclose($lock); }
 }
-function playerStoreUsername(string $value): bool {
-    return preg_match('/\A[a-z][a-z0-9_]{3,19}\z/D',$value)===1
-        && !in_array($value,['admin','root','support','moderator','system','administrator'],true);
-}
-function playerStorePassword(string $pass): bool {
-    return strlen($pass)>=12 && strlen($pass)<=72 && !preg_match('/[\x00-\x1f\x7f]/',$pass);
-}
+function playerStoreUsername(string $value): bool { return quizValidUsername($value); }
+function playerStorePassword(string $pass): bool { return quizValidPlayerPassword($pass); }
 function playerStoreSave(array $state, string $snapshot, string $action, string $id): void {
     $dir=playerStoreDir();
     $backupDir=$dir.'/backups';
@@ -86,9 +82,10 @@ function playerStoreMutate(string $id, string $action, array $post): string {
                         ? mb_strtolower((string)$other['name'],'UTF-8')===mb_strtolower($name,'UTF-8')
                         : strtolower((string)$other['name'])===strtolower($name))
                         throw new InvalidArgumentException('Имя уже используется другим игроком');
-                    if ($username!==''&&($other['username']??null)===$username)
-                        throw new InvalidArgumentException('Логин уже занят');
+
                 }
+                if ($username!=='' && quizUsernameConflict($state,$username,$id))
+                    throw new InvalidArgumentException('Такой или похожий логин уже занят');
                 $player['name']=$name;$player['avatar']=$avatar;
                 if ($username!=='') $player['username']=$username;
                 $message='Данные игрока обновлены';
@@ -96,12 +93,10 @@ function playerStoreMutate(string $id, string $action, array $post): string {
             case 'password':
                 $password=(string)($post['password']??'');
                 $username=strtolower(trim((string)($post['username']??($player['username']??''))));
-                if (!playerStorePassword($password)) throw new InvalidArgumentException('Пароль должен быть от 12 до 72 байт');
+                if (!playerStorePassword($password)) throw new InvalidArgumentException('Пароль должен быть от 6 символов и не более 72 байт');
                 if (!playerStoreUsername($username)) throw new InvalidArgumentException('Введите корректный логин');
-                foreach ($state['players'] as $otherId=>$other) {
-                    if ($otherId!==$id && ($other['username']??null)===$username)
-                        throw new InvalidArgumentException('Логин уже занят другим игроком');
-                }
+                if (quizUsernameConflict($state,$username,$id))
+                    throw new InvalidArgumentException('Такой или похожий логин уже занят');
                 $player['username']=$username;
                 $player['passwordHash']=password_hash($password,PASSWORD_DEFAULT);
                 // Revoke ALL sessions and legacy devices so stolen cookies stop working.

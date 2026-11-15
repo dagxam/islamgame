@@ -59,8 +59,8 @@ value="<?=adminEscape((string)($p['username']??''))?>" <?=$linked?'required':'re
 <input type="hidden" name="action" value="password">
 <label for="newuser">Логин</label><input type="text" name="username" id="newuser" maxlength="20"
 value="<?=adminEscape((string)($p['username']??''))?>" pattern="[a-z][a-z0-9_]{3,19}" required placeholder="player_2026">
-<label for="newpass">Новый пароль</label><input type="password" id="newpass" name="password" minlength="12" maxlength="72"
-autocomplete="new-password" required placeholder="От 12 символов">
+<label for="newpass">Новый пароль</label><input type="password" id="newpass" name="password" minlength="6" maxlength="72"
+autocomplete="new-password" required placeholder="От 6 символов">
 <p class="muted small-note">После сброса все устройства игрока будут автоматически отключены. Результаты сохранятся.</p>
 <button type="submit">Установить новый пароль</button></form></section>
 

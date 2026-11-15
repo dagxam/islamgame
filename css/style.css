@@ -553,6 +553,42 @@ html,body{min-height:100%;min-height:100dvh;}
 @media(max-height:690px){#screen-login .account-window{margin:3px auto;}#screen-login .account-emblem{display:none;}#screen-login .account-subtitle{min-height:0;}}
 @media(max-width:340px){#screen-login .account-window{padding:15px!important;}#screen-login .account-tab{font-size:.82rem;}#screen-login #register-avatars{gap:4px;}}
 
+/* Account mode and protected, bottom-aligned sign out. */
+#screen-login .account-guest-section[hidden],
+#menu-logout-block[hidden],#settings-admin-link[hidden] {display:none!important;}
+#screen-menu .menu-signout-area {
+  flex:0 0 auto;width:min(100%,420px);max-width:100%;margin-top:auto;
+  padding:8px 14px max(4px,env(safe-area-inset-bottom));
+  text-align:center;
+}
+#screen-menu .menu-signout-button {
+  display:block;width:100%;min-height:45px;cursor:pointer;
+  color:#ffb7b5;background:rgba(146,25,35,.14);
+  border:1px solid rgba(224,88,92,.8);border-radius:12px;
+  padding:10px 14px;font-weight:750;font-size:.93rem;
+  box-shadow:0 5px 16px rgba(0,0,0,.15);
+}
+#screen-menu .menu-signout-button:hover {color:#fff1f1;background:#84292c;}
+#screen-menu .menu-signout-button:focus-visible {outline:2px solid #f08e90!important;outline-offset:3px;}
+#screen-settings .settings-title-row {
+  position:relative;display:flex;align-items:center;justify-content:center;min-height:45px;
+  margin-bottom:14px;gap:12px;
+}
+#screen-settings .settings-title-row h2 {margin:0;padding:0 78px;}
+#screen-settings .settings-admin-link {
+  position:absolute;right:0;top:0;display:inline-flex;align-items:center;
+  justify-content:center;min-height:40px;max-width:98px;padding:8px 10px;
+  border-radius:10px;border:1px solid var(--copper);
+  background:var(--btn-bg);color:var(--copper-light);
+  text-decoration:none;font:700 .78rem/1.1 system-ui;text-align:center;
+}
+#screen-settings .settings-admin-link:focus-visible {outline:2px solid var(--copper-light)!important;}
+[data-theme="light"] #screen-menu .menu-signout-button {background:#fff0ef;color:#9e3037;border-color:#be6566;}
+@media(max-width:385px) {
+  #screen-settings .settings-title-row h2 {font-size:1.27rem;padding:0 73px;}
+  #screen-settings .settings-admin-link {max-width:89px;padding:7px 8px;}
+}
+
 /* Phone installation offer — same copper framing and deep-green game palette. */
 #install-app-block[hidden],#install-offer[hidden],#install-offer-guide[hidden],
 #install-offer-later[hidden] {display:none!important;}

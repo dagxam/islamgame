@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/server/game-config.php';
 require_once __DIR__ . '/server/anti-cheat.php';
 require_once __DIR__ . '/server/question-bank.php';
+require_once __DIR__ . '/server/account-rules.php';
 
 // Server-authoritative quiz API. Public clients cannot submit scores or edit rankings.
 ini_set('display_errors', '0');
@@ -94,6 +95,34 @@ function withState(callable $fn): mixed {
         flock($lock, LOCK_UN); fclose($lock);
     }
 }
+/** Read-only profile lookups share the state lock; they no longer rewrite all scores. */
+function readState(callable $fn): mixed {
+    storageReady();
+    $lock=@fopen(STATE_DIR.'/state.lock','c');
+    if (!$lock || !flock($lock,LOCK_SH)) fail(503,'Хранилище занято');
+    try {
+        $state=['players'=>[],'leaderboard'=>[],'sessions'=>[],'rate'=>[],
+            'bans'=>[],'violations'=>[],'reviews'=>[]];
+        $path=STATE_DIR.'/state.php';
+        if (is_file($path)) {
+            $raw=file_get_contents($path);
+            if (!is_string($raw) || !str_starts_with($raw,STATE_GUARD))
+                throw new RuntimeException('Повреждено хранилище');
+            $decoded=json_decode(substr($raw,strlen(STATE_GUARD)),true,128,JSON_THROW_ON_ERROR);
+            if (!is_array($decoded) ||
+                !isset($decoded['players'],$decoded['leaderboard'],$decoded['sessions'],$decoded['rate']))
+                throw new RuntimeException('Некорректное состояние');
+            $state=$decoded;
+        }
+        quizModerationInit($state);
+        return $fn($state);
+    } catch (Throwable $e) {
+        error_log('Quiz read state failure: '.$e->getMessage());
+        fail(503,'Ошибка чтения хранилища');
+    } finally {
+        flock($lock,LOCK_UN);fclose($lock);
+    }
+}
 function cookiePlayer(array $state): ?string {
     $value = $_COOKIE[COOKIE_NAME] ?? '';
     if (!is_string($value) || !preg_match('/^([a-f0-9]{24})\.([a-f0-9]{64})$/D', $value, $m)) return null;
@@ -116,16 +145,8 @@ function makeCookie(string $id, string $secret): void {
         'httponly' => true, 'samesite' => 'Strict'
     ]);
 }
-function validUsername(string $username): bool {
-    return preg_match('/\\A[a-z][a-z0-9_]{3,19}\\z/D', $username) === 1
-        && !in_array($username, ['admin', 'root', 'support', 'moderator', 'system', 'administrator'], true);
-}
-function validPassword(string $password): bool {
-    // Bcrypt (PASSWORD_DEFAULT on common PHP versions) uses up to 72 bytes.
-    // Avoid silent truncation and accept long memorable passphrases.
-    return strlen($password) >= 12 && strlen($password) <= 72
-        && !preg_match('/[\\x00-\\x1f\\x7f]/', $password);
-}
+function validUsername(string $username): bool { return quizValidUsername($username); }
+function validPassword(string $password): bool { return quizValidPlayerPassword($password); }
 function issueDeviceCookie(array &$player, string $pid): void {
     $secret = bin2hex(random_bytes(32));
     $digest = hash('sha256', $secret);
@@ -292,7 +313,7 @@ if ($method === 'GET') {
             return publicLeaderboard($s);
         }));
     }
-    if ($action === 'profile') respond(withState(static function (&$s) {
+    if ($action === 'profile') respond(readState(static function (array $s) {
         $id = cookiePlayer($s);
         if ($id !== null) quizCheckBan($s,$id);
         return ['profile' => $id ? [
@@ -346,16 +367,14 @@ if ($action === 'account_link') {
     $username = strtolower(trim((string)($input['username'] ?? '')));
     $password = $input['password'] ?? null;
     if (!validUsername($username)) fail(422,'Логин: 4–20 латинских букв, цифр или _, начиная с буквы');
-    if (!is_string($password) || !validPassword($password)) fail(422,'Пароль: от 12 до 72 байт без управляющих символов');
+    if (!is_string($password) || !validPassword($password)) fail(422,'Пароль: минимум 6 символов, максимум 72 байта');
+    if (quizReservedUsername($username)) fail(409,'Этот логин зарезервирован, выберите другой');
     $out = withState(static function (&$s) use ($username,$password) {
         $id = requirePlayer($s);
         quizCheckBan($s,$id);
         rateCheck($s,'bind-'.$id,6,3600);
         if (isset($s['players'][$id]['passwordHash'])) return ['status'=>'linked'];
-        foreach ($s['players'] as $otherId=>$player) {
-            if ($otherId !== $id && ($player['username'] ?? '') === $username)
-                return ['status'=>'occupied'];
-        }
+        if (quizUsernameConflict($s,$username,$id)) return ['status'=>'occupied'];
         $s['players'][$id]['username'] = $username;
         $s['players'][$id]['passwordHash'] = password_hash($password,PASSWORD_DEFAULT);
         return ['status'=>'ok','profile'=>[
@@ -364,7 +383,7 @@ if ($action === 'account_link') {
         ]];
     });
     if ($out['status'] === 'linked') fail(409,'Этот профиль уже привязан к аккаунту');
-    if ($out['status'] === 'occupied') fail(409,'Этот логин занят. Выберите другой');
+    if ($out['status'] === 'occupied') fail(409,'Такой или похожий логин уже занят');
     respond($out);
 }
 if ($action === 'account_login') {
@@ -429,19 +448,16 @@ if ($action === 'register' || $action === 'register_account') {
     $password = $input['password'] ?? null;
     if ($linked && !validUsername($username)) fail(422,'Логин: 4–20 латинских букв, цифр или _');
     if ($linked && (!is_string($password) || !validPassword($password)))
-        fail(422,'Пароль: от 12 до 72 байт');
+        fail(422,'Пароль: минимум 6 символов, максимум 72 байта');
+    if ($linked && quizReservedUsername($username)) fail(409,'Этот логин зарезервирован, выберите другой');
     $profile = withState(static function (&$s) use ($name, $avatar, $linked, $username, $password) {
         rateCheck($s, 'register', 60, 3600);
         $existingId = cookiePlayer($s);
         if ($existingId !== null) quizCheckBan($s,$existingId);
         if ($existingId !== null && isset($s['players'][$existingId]['passwordHash']))
             fail(409,'Вы уже вошли в аккаунт. Используйте настройки профиля.');
-        if ($linked) {
-            foreach ($s['players'] as $id=>$player) {
-                if (($player['username'] ?? '') === $username)
-                    fail(409,'Этот логин уже занят');
-            }
-        }
+        if ($linked && quizUsernameConflict($s,$username,$existingId))
+            fail(409,'Такой или похожий логин уже занят');
         foreach ($s['players'] as $id => $player) {
             if ($id !== $existingId && normalizeName($player['name']) === normalizeName($name)) fail(409, 'Это имя уже занято');
         }

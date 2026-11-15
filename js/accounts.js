@@ -15,6 +15,7 @@ function selectAccountTab(mode, focus = false) {
   if (!loginForm || !registerForm) return;
   loginForm.hidden = create;
   registerForm.hidden = !create;
+  byId('account-guest-section').hidden = create;
   byId('account-tab-login').classList.toggle('is-active', !create);
   byId('account-tab-create').classList.toggle('is-active', create);
   byId('account-tab-login').setAttribute('aria-selected', String(!create));
@@ -67,6 +68,10 @@ function renderAccount(profile) {
     : 'Играй как гость или создай аккаунт для участия в Зале славы.';
   byId('account-bind-block').hidden = !guest;
   byId('account-linked-block').hidden = !linked;
+  byId('menu-logout-block').hidden = !linked;
+  // This is a navigation shortcut only, not a grant of administrator rights.
+  // The /admin/ endpoint requires its own authenticated admin session.
+  byId('settings-admin-link').hidden = !(linked && profile.username === 'dagxam');
   byId('btn-settings-login').hidden = linked;
   const badge = byId('menu-profile-label');
   if (badge) {
@@ -83,7 +88,8 @@ function saveProfile(profile) {
     if (profile.linked && profile.username) localStorage.setItem('quiz_account_username', profile.username);
   } catch {}
   renderAccount(profile);
-  document.dispatchEvent(new CustomEvent('quiz:profile-changed'));
+  // The mutation response already contains the server-verified profile.
+  // Avoid immediately re-fetching and re-writing the same profile state.
 }
 
 async function refreshAccount() {
@@ -210,6 +216,8 @@ export function initAccounts() {
     button.disabled = true;
     try {
       await api('account_logout', {});
+      byId('account-login-password').value = '';
+      byId('register-password').value = '';
       try {
         localStorage.removeItem('quiz_playerName');
         localStorage.removeItem('quiz_playerAvatar');

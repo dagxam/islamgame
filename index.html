@@ -49,6 +49,9 @@
             </div>
             <p id="public-announcement" class="public-announcement" hidden></p>
         </div>
+        <div id="menu-logout-block" class="menu-signout-area" hidden>
+            <button id="btn-account-logout" type="button" class="menu-signout-button">Выйти из аккаунта</button>
+        </div>
     </section>
 
     <!-- Единый экран входа, регистрации и гостевой игры -->
@@ -70,7 +73,7 @@
                     pattern="[A-Za-z][A-Za-z0-9_]{3,19}" autocomplete="username" autocapitalize="none" spellcheck="false"
                     placeholder="Твой логин" required>
                 <label class="field-label" for="account-login-password">Пароль</label>
-                <input id="account-login-password" name="password" type="password" minlength="12"
+                <input id="account-login-password" name="password" type="password" minlength="6"
                     autocomplete="current-password" placeholder="Введи пароль" required>
                 <button type="submit" id="btn-account-login" class="btn primary account-main-action">Войти и играть</button>
             </form>
@@ -84,8 +87,8 @@
                     pattern="[A-Za-z][A-Za-z0-9_]{3,19}" autocomplete="username" autocapitalize="none"
                     spellcheck="false" placeholder="Например: player_2026" required>
                 <label class="field-label" for="register-password">Придумай пароль</label>
-                <input id="register-password" type="password" name="password" minlength="12" maxlength="72"
-                    autocomplete="new-password" placeholder="Не менее 12 символов" required>
+                <input id="register-password" type="password" name="password" minlength="6" maxlength="72"
+                    autocomplete="new-password" placeholder="От 6 символов" required>
                 <div class="account-avatar-heading">Выбери иконку игрока</div>
                 <div class="avatar-grid" id="register-avatars" role="group" aria-label="Иконка игрока">
                     <button type="button" class="avatar-item selected" data-avatar="🌙" aria-label="Луна" aria-pressed="true">🌙</button>
@@ -98,9 +101,11 @@
                 <button id="btn-save-name" type="submit" class="btn primary account-main-action">Создать и играть</button>
             </form>
 
-            <div class="account-guest-divider"><span>или без аккаунта</span></div>
-            <button id="btn-play-guest" type="button" class="btn account-guest-btn">Играть как гость</button>
-            <p class="account-privacy-note">В гостевом режиме результаты не попадают в Зал славы. Профиль можно создать позже.</p>
+            <div id="account-guest-section" class="account-guest-section">
+                <div class="account-guest-divider"><span>или без аккаунта</span></div>
+                <button id="btn-play-guest" type="button" class="btn account-guest-btn">Играть как гость</button>
+                <p class="account-privacy-note">Гостевые результаты не попадают в Зал славы.</p>
+            </div>
             <button type="button" class="account-back btn-back">← В главное меню</button>
         </div>
     </section>
@@ -108,7 +113,10 @@
     <!-- Настройки -->
     <section id="screen-settings" class="screen hidden">
         <div class="container window" style="max-height: 95vh; overflow-y: auto;">
-            <h2>⚙ Настройки</h2>
+            <div class="settings-title-row">
+                <h2>⚙ Настройки</h2>
+                <a id="settings-admin-link" class="settings-admin-link" href="admin/" hidden>🛡 Админка</a>
+            </div>
             
             <div class="settings-block">
                 <h3>Ваш профиль</h3>
@@ -158,14 +166,13 @@
                             pattern="[A-Za-z][A-Za-z0-9_]{3,19}" autocomplete="username" autocapitalize="none" spellcheck="false"
                             placeholder="Например: player_2026" required>
                         <label class="field-label" for="account-bind-password">Придумайте пароль</label>
-                        <input type="password" id="account-bind-password" name="password" minlength="12"
-                            autocomplete="new-password" placeholder="Не менее 12 символов" required>
+                        <input type="password" id="account-bind-password" name="password" minlength="6"
+                            autocomplete="new-password" placeholder="От 6 символов" required>
                         <button class="btn primary" id="btn-account-bind" type="submit">Сохранить профиль</button>
                     </form>
                 </div>
                 <div id="account-linked-block" hidden>
                     <p class="account-help">Профиль защищён паролем. Рекорды хранятся на сервере.</p>
-                    <button id="btn-account-logout" type="button" class="btn">Выйти из аккаунта на этом устройстве</button>
                 </div>
                 <button id="btn-settings-login" type="button" class="btn account-entry" hidden>Войти в существующий профиль</button>
             </div>

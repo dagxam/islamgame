@@ -65,8 +65,15 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
       throw Error(tag+' cross-device profile differs: '+JSON.stringify(profile));
     console.log('PASS '+tag+' login second device with preserved name');
 
+    await page2.locator('#menu-logout-block').waitFor({state:'visible',timeout:10000});
     await page2.locator('#btn-settings').click();
     await page2.locator('#account-linked-block').waitFor({state:'visible',timeout:10000});
+    if(await page2.locator('#settings-admin-link').isVisible())
+      throw Error(tag+' admin shortcut leaked to regular account');
+    if(await page2.locator('#account-linked-block #btn-account-logout').count())
+      throw Error(tag+' old settings logout button still exists');
+    await page2.locator('#screen-settings .btn-back').click();
+    await page2.locator('#screen-menu.active').waitFor();
     page2.on('dialog',dialog=>dialog.accept());
     await page2.locator('#btn-account-logout').click();
     await page2.locator('#screen-menu.active').waitFor({timeout:10000});
@@ -96,6 +103,8 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
     if(await create.locator('#screen-register').count())
       throw Error(tag+' obsolete separate register screen still exists');
     await create.locator('#account-tab-create').click();
+    if(await create.locator('#account-guest-section').isVisible())
+      throw Error(tag+' guest option must not appear in Create Account');
     if(!await create.locator('#register-form').isVisible() ||
        await create.locator('#account-login-form').isVisible())
       throw Error(tag+' account creation tab not displayed');
@@ -103,7 +112,7 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
     const createdUser='create_'+tag+'_2026';
     await create.locator('#input-name').fill(createdName);
     await create.locator('#register-username').fill(createdUser);
-    await create.locator('#register-password').fill('long-account-pass-2026');
+    await create.locator('#register-password').fill('aB7!x9');
     await create.locator('#register-avatars [data-avatar="🌟"]').click();
     if((await create.locator('#register-avatars [data-avatar="🌟"]').getAttribute('aria-pressed'))!=='true')
       throw Error(tag+' avatar selection did not update');
@@ -127,6 +136,8 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
     await guest.locator('#screen-menu.active').waitFor();
     await guest.locator('#btn-play').click();
     await guest.locator('#screen-login.active').waitFor();
+    if(!await guest.locator('#account-guest-section').isVisible())
+      throw Error(tag+' guest option not visible on Login tab');
     await guest.locator('#btn-play-guest').click();
     await guest.locator('#screen-game.active').waitFor({timeout:12000});
     const guestProfile=await guest.evaluate(async()=>{
