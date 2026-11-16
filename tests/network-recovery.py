@@ -53,6 +53,22 @@ status, stale=send('/api.php?action=answer',{
     'session':sid,'cursor':0,'answer':0
 })
 check(status==409,'Replay of an already-scored answer was not blocked')
+# A definitely rejected too-early answer reports when to submit again.
+status,too_early=send('/api.php?action=answer',{
+    'session':sid,'cursor':1,'answer':0
+})
+check(status==429 and 0 <= too_early.get('retryAfterMs',-1) <= 900,
+      'Premature answer must return an explicit cooldown without scoring')
+status,unchanged=send('/api.php?action=status',{'session':sid})
+check(status==200 and unchanged['question']['cursor']==1,
+      'Rejected answer changed question/score')
+time.sleep((too_early['retryAfterMs'] + 80)/1000)
+status,accepted=send('/api.php?action=answer',{
+    'session':sid,'cursor':1,'answer':0
+})
+check(status==200 and accepted['question']['cursor']==2,
+      'Cooldown expiry should allow the pending answer')
+print('PASS rejected early answers are not counted; explicit retry delay works')
 print('PASS lost answer response: status reconciles cursor/score without double counting')
 
 path=Path('data/private/state.php')

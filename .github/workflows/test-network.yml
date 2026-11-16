@@ -11,6 +11,7 @@ on:
       - 'mobile/capacitor.config.json'
       - 'tests/network-*.py'
       - 'tests/network-*.mjs'
+      - 'tests/answer-latency.mjs'
       - '.github/workflows/test-network.yml'
   workflow_dispatch:
 
@@ -40,6 +41,8 @@ jobs:
         run: python3 tests/network-recovery.py
       - name: Test browser reconnect and Android local startup
         run: node tests/network-browser.mjs
+      - name: Test input responsiveness with delayed answers
+        run: node tests/answer-latency.mjs
       - name: Show PHP errors if tests fail
         if: failure()
         run: tail -n 55 /tmp/islamquiz-network.log

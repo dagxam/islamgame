@@ -49,6 +49,8 @@ export async function api(action, data = null) {
         }
         const error = new Error(payload?.error || `Ошибка сервера ${response.status}`);
         error.status = response.status;
+        // Only a definite server-side rejection can be retried safely.
+        error.retryAfterMs = Number.isInteger(payload?.retryAfterMs) ? payload.retryAfterMs : null;
         error.network = response.status >= 500;
         throw error;
     }

@@ -22,6 +22,15 @@ function fail(int $status, string $message): never {
     echo json_encode(['error' => $message], JSON_UNESCAPED_UNICODE);
     exit;
 }
+function answerCooldown(int $milliseconds): never {
+    http_response_code(429);
+    header('Retry-After: 1');
+    echo json_encode([
+        'error'=>'Ответы отправляются слишком быстро',
+        'retryAfterMs'=>max(0,min(900,$milliseconds))
+    ],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+    exit;
+}
 function respond(array $body): never {
     echo json_encode($body, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
     exit;
@@ -537,7 +546,8 @@ if (in_array($action, ['answer', 'status', 'abandon'], true)) {
             ];
         }
         if (!isset($input['cursor']) || !is_int($input['cursor']) || $input['cursor'] !== $sess['answered']) fail(409, 'Ответ устарел');
-        if ($now + 0.025 < $sess['nextAt']) fail(429, 'Ответы отправляются слишком быстро');
+        if ($now + 0.025 < $sess['nextAt'])
+            answerCooldown((int)ceil(max(0,$sess['nextAt']-$now-0.025)*1000));
         $answer = $input['answer'] ?? null;
         if ($answer !== null && (!is_int($answer) || $answer < 0 || $answer > 3)) fail(422, 'Некорректный ответ');
         $question = $questions[$sess['order'][$sess['index']]];

@@ -16,6 +16,12 @@ let resyncInFlight = false;
 let syncAfterBusy = false;
 let nextFinishPoll = 0;
 let finishFailures = 0;
+let earliestNextSubmit = 0;
+let lastShownSeconds = -1;
+// Keep the server's minimum of 650ms between accepted answers.
+const MIN_SUBMIT_GAP_MS = 720;
+const ANSWER_FEEDBACK_MS = 150;
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const ui = {
     num: document.getElementById('ui-question-num'),
@@ -56,6 +62,10 @@ function stopGame() {
     syncAfterBusy = false;
     nextFinishPoll = 0;
     finishFailures = 0;
+    earliestNextSubmit = 0;
+    lastShownSeconds = -1;
+    deadline = 0;
+    pollInFlight = false;
     setConnectionNotice(false);
 }
 
@@ -65,18 +75,19 @@ export async function startGame(name) {
     playerName = name;
     maxTime = getSettings().timeMode;
     showScreen('screen-loading');
+    const startedAt = performance.now();
     try {
         const data = await api('start', { timeMode: maxTime });
         if (mine !== generation) return;
         session = data.session;
-        deadline = performance.now() + data.remainingMs;
+        syncDeadline(data.remainingMs, startedAt);
         nextQuestion = data.question;
         finished = false;
         busy = false;
         setConnectionNotice(false);
         ui.score.textContent = '🌙 0';
         updateClock();
-        timerInterval = setInterval(updateClock, 150);
+        timerInterval = setInterval(updateClock, 120);
         showScreen('screen-game');
         showQuestion(nextQuestion);
     } catch (error) {
@@ -86,12 +97,26 @@ export async function startGame(name) {
     }
 }
 
+function syncDeadline(remainingMs, sentAt) {
+    // The server owns the expiry. Estimate one-way transit instead of adding
+    // the full response latency back to the clock on every correct answer.
+    const now = performance.now();
+    const roundTrip = Math.max(0, now - sentAt);
+    deadline = now + Math.max(0, Number(remainingMs) || 0) - Math.min(300, roundTrip / 2);
+    lastShownSeconds = -1;
+}
 function updateClock() {
     if (finished || !session) return;
-    const ms = Math.max(0, deadline - performance.now());
-    ui.timer.textContent = Math.ceil(ms / 1000);
-    ui.progress.style.width = `${100 * ms / (maxTime * 1000)}%`;
-    if (ms === 0 && !busy && !resyncInFlight && performance.now() >= nextFinishPoll) pollFinish();
+    const now = performance.now();
+    const ms = Math.max(0, deadline - now);
+    const seconds = Math.ceil(ms / 1000);
+    if (seconds !== lastShownSeconds) {
+        ui.timer.textContent = String(seconds);
+        lastShownSeconds = seconds;
+    }
+    // Transform updates are composited; changing width every frame forces layout.
+    ui.progress.style.transform = `scaleX(${Math.min(1, ms / (maxTime * 1000))})`;
+    if (ms === 0 && !busy && !resyncInFlight && now >= nextFinishPoll) pollFinish();
 }
 
 function showQuestion(q) {
@@ -120,14 +145,45 @@ async function answer(selected) {
     busy = true;
     const mine = generation;
     const oldSession = session;
-    document.getElementById('btn-skip-question').disabled = true;
-    ui.answers.querySelectorAll('button').forEach(b => b.disabled = true);
+    const cursor = nextQuestion.cursor;
+    const skipButton = document.getElementById('btn-skip-question');
+    skipButton.disabled = true;
+    ui.answers.querySelectorAll('button').forEach((button, i) => {
+        button.disabled = true;
+        if (selected === i) button.classList.add('answer-pending');
+    });
+    if (selected === null) skipButton.classList.add('skip-pending');
     try {
-        const res = await api('answer', { session: oldSession, cursor: nextQuestion.cursor, answer: selected });
+        let res;
+        // A tap is acknowledged immediately. If a rapid player taps before the
+        // server cooldown expires, queue the POST instead of discarding the tap.
+        // A definitive HTTP 429 from the server is safe to retry; network errors
+        // are NEVER blindly replayed because the first request may have scored.
+        for (let attempt = 0; attempt < 3; attempt++) {
+            const delay = Math.max(0, earliestNextSubmit - performance.now());
+            if (delay > 0) await sleep(delay);
+            if (mine !== generation) return;
+            if (performance.now() >= deadline) {
+                busy = false;
+                pollFinish();
+                return;
+            }
+            const sentAt = performance.now();
+            try {
+                res = await api('answer', { session: oldSession, cursor, answer: selected });
+                earliestNextSubmit = sentAt + MIN_SUBMIT_GAP_MS;
+                break;
+            } catch (error) {
+                if (error.status !== 429 || !Number.isFinite(error.retryAfterMs) ||
+                    error.retryAfterMs < 0 || error.retryAfterMs > 900 || attempt === 2) throw error;
+                earliestNextSubmit = performance.now() + error.retryAfterMs + 50;
+            }
+        }
         if (mine !== generation) return;
         if (res.finished) { renderResult(res); return; }
-        deadline = performance.now() + res.remainingMs;
+
         ui.score.textContent = `🌙 ${res.score}`;
+        ui.answers.querySelectorAll('.answer-pending').forEach(b => b.classList.remove('answer-pending'));
         if (selected !== null) {
             const buttons = ui.answers.querySelectorAll('button');
             if (buttons[res.correctIndex]) buttons[res.correctIndex].classList.add('correct');
@@ -135,10 +191,13 @@ async function answer(selected) {
             playSound(res.correct ? 'sfx-correct' : 'sfx-wrong');
         }
         nextQuestion = res.question;
-        await new Promise(resolve => setTimeout(resolve, selected === null ? 700 : 800));
+        // Previously an extra 700-800ms was spent here AFTER the network reply.
+        // Keep brief feedback for a real answer, and advance skips immediately.
+        if (selected !== null) await sleep(ANSWER_FEEDBACK_MS);
         if (mine !== generation) return;
         busy = false;
-        document.getElementById('btn-skip-question').disabled = false;
+        skipButton.disabled = false;
+        skipButton.classList.remove('skip-pending');
         if (performance.now() >= deadline) { pollFinish(); return; }
         showQuestion(nextQuestion);
         setConnectionNotice(false);
@@ -149,19 +208,21 @@ async function answer(selected) {
     } catch (err) {
         if (mine !== generation) return;
         busy = false;
+        skipButton.disabled = false;
+        skipButton.classList.remove('skip-pending');
+        ui.answers.querySelectorAll('.answer-pending').forEach(b => b.classList.remove('answer-pending'));
         if (err.status === 403 || err.status === 401) {
             stopGame();
             showScreen('screen-menu');
             showNotification(err.message);
             return;
         }
-        // The server may have accepted this answer before the VPN dropped.
-        // Ask for the authoritative cursor instead of replaying the POST.
+        // The answer may have reached PHP just before the VPN was interrupted.
+        // Ask for the server cursor rather than re-sending an uncertain POST.
         setConnectionNotice(true, err.message);
         await recoverState();
     }
 }
-
 function setConnectionNotice(visible, message = '') {
     const bar = document.getElementById('game-network');
     if (!bar) return;
@@ -188,15 +249,17 @@ async function recoverState() {
     resyncInFlight = true;
     const mine = generation;
     const oldSession = session;
+    const sentAt = performance.now();
     try {
         const res = await api('status', { session: oldSession });
         if (mine !== generation) return;
         if (res.finished) { renderResult(res); return; }
-        deadline = performance.now() + Math.max(0, Number(res.remainingMs) || 0);
+        syncDeadline(res.remainingMs, sentAt);
         if (Number.isFinite(res.score)) ui.score.textContent = `🌙 ${res.score}`;
         if (res.question) {
+            const changed = !nextQuestion || res.question.cursor !== nextQuestion.cursor;
             nextQuestion = res.question;
-            showQuestion(res.question);
+            if (changed) showQuestion(res.question);
         }
         document.getElementById('btn-skip-question').disabled = false;
         ui.answers.querySelectorAll('button').forEach(b => b.disabled = false);
@@ -231,11 +294,12 @@ async function pollFinish() {
     nextFinishPoll = performance.now() + 1300;
     const mine = generation;
     const s = session;
+    const sentAt = performance.now();
     try {
         const res = await api('status', { session: s });
         if (mine !== generation) return;
         if (res.finished) { renderResult(res); return; }
-        deadline = performance.now() + res.remainingMs;
+        syncDeadline(res.remainingMs, sentAt);
         finishFailures = 0;
         setConnectionNotice(false);
     } catch (err) {
@@ -250,7 +314,7 @@ async function pollFinish() {
             finishFailures++;
             nextFinishPoll = performance.now() + Math.min(12000, 1600 * (2 ** Math.min(3, finishFailures)));
         }
-    } finally { pollInFlight = false; }
+    } finally { if (mine === generation) pollInFlight = false; }
 }
 
 function renderResult(result) {
@@ -258,7 +322,7 @@ function renderResult(result) {
     finished = true;
     clearInterval(timerInterval);
     session = null;
-    ui.progress.style.width = '0%';
+    ui.progress.style.transform = 'scaleX(0)';
     playSound('sfx-gameover');
     const reviewNote = document.getElementById('res-review-note');
     if (reviewNote) reviewNote.hidden = !result.underReview;
