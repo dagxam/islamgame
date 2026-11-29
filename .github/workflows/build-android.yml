@@ -78,7 +78,7 @@ jobs:
           set -euo pipefail
           APK="mobile/android/app/build/outputs/apk/debug/app-debug.apk"
           unzip -p "$APK" assets/public/index.html | grep -q 'Проверить ещё раз'
-          unzip -p "$APK" assets/public/index.html | grep -q 'game.dagstudio.ru'
+          unzip -p "$APK" assets/public/index.html | grep -q 'game.khaib.ru'
           unzip -p "$APK" assets/capacitor.config.json > "$RUNNER_TEMP/packaged-config.json"
           python3 - "$RUNNER_TEMP/packaged-config.json" <<'PY'
           import json,sys
@@ -86,7 +86,7 @@ jobs:
               obj=json.load(f)
           server=obj.get('server',{})
           assert 'url' not in server, 'Remote-only Capacitor URL disables local fallback'
-          assert server.get('allowNavigation') == ['game.dagstudio.ru']
+          assert server.get('allowNavigation') == ['game.khaib.ru']
           assert not server.get('cleartext',False), 'Unencrypted mobile network forbidden'
           print('PASS local connection screen bundled; only game host allowed.')
           PY

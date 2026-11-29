@@ -11,11 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      FTP_SERVER: ${{ secrets.FTP_SERVER }}
-      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-      FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
-      FTP_PORT: ${{ secrets.FTP_PORT }}
+      FTP_SERVER: ${{ secrets.KHAIB_FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.KHAIB_FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.KHAIB_FTP_PASSWORD }}
+      FTP_SERVER_DIR: ${{ secrets.KHAIB_FTP_SERVER_DIR }}
+      FTP_PORT: ${{ secrets.KHAIB_FTP_PORT }}
       QUIZ_ADMIN_PASSWORD: ${{ secrets.QUIZ_ADMIN_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
@@ -50,10 +50,13 @@ jobs:
         run: |
           set -euo pipefail
           FTP_PORT="${FTP_PORT:-21}"
-          # Password hash goes to private data directory only; FTP credentials are unencrypted.
+          # Password hash goes to private data directory only; FTPS requires a valid TLS certificate.
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-allow no
+          set ftp:ssl-allow yes
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate yes
           set ftp:passive-mode yes
           set net:max-retries 2
           set net:timeout 30

@@ -70,7 +70,7 @@ function render(p) {
     if (p.safari) {
       showSteps('<p><strong>На iPhone в Safari:</strong></p><ol><li>Нажми <strong>«Поделиться» ⬆</strong> (или <strong>«Меню страницы» → «Поделиться»</strong>).</li><li>Прокрути список и выбери <strong>«На экран Домой»</strong>.</li><li>Включи <strong>«Открывать как веб-приложение»</strong> и нажми <strong>«Добавить»</strong>.</li></ol><p>Если пункта нет, внизу меню нажми <strong>«Изменить действия»</strong> и добавь «На экран Домой».</p>');
     } else {
-      showSteps('<p><strong>На iPhone:</strong></p><ol><li>Открой <strong>game.dagstudio.ru</strong> в Safari (во встроенном браузере мессенджера выбери «Открыть в Safari»).</li><li>Нажми <strong>«Поделиться» ⬆</strong> → <strong>«На экран Домой»</strong>.</li><li>Включи <strong>«Открывать как веб-приложение»</strong> и нажми <strong>«Добавить»</strong>.</li></ol>');
+      showSteps('<p><strong>На iPhone:</strong></p><ol><li>Открой <strong>game.khaib.ru</strong> в Safari (во встроенном браузере мессенджера выбери «Открыть в Safari»).</li><li>Нажми <strong>«Поделиться» ⬆</strong> → <strong>«На экран Домой»</strong>.</li><li>Включи <strong>«Открывать как веб-приложение»</strong> и нажми <strong>«Добавить»</strong>.</li></ol>');
     }
     action.textContent = 'Понятно';
     later.hidden = true;

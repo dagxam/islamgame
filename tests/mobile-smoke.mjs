@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 
-const base = process.env.QUIZ_URL || 'https://game.dagstudio.ru/';
+const base = process.env.QUIZ_URL || 'https://game.khaib.ru/';
 const devices = [
   ['android-small',320,640],
   ['iphone-se',375,667],

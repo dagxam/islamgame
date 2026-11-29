@@ -20,10 +20,10 @@ jobs:
         run: |
           set -euo pipefail
           curl --silent --show-error --fail --location --max-time 25 --retry 2 \
-            https://game.dagstudio.ru/ -o /tmp/game-home.html
+            https://game.khaib.ru/ -o /tmp/game-home.html
           grep -q 'id="btn-play"' /tmp/game-home.html
           curl --silent --show-error --fail --max-time 25 --retry 2 \
-            "https://game.dagstudio.ru/api.php?action=config" -o /tmp/game-config.json
+            "https://game.khaib.ru/api.php?action=config" -o /tmp/game-config.json
           python3 - <<'PY'
           import json
           with open('/tmp/game-config.json',encoding='utf-8') as f:
@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           code=$(curl -sS -o /tmp/game-questions.json -w '%{http_code}' --max-time 25 \
-            https://game.dagstudio.ru/data/questions.json)
+            https://game.khaib.ru/data/questions.json)
           if [[ "$code" == "200" ]] && grep -Eiq '"correct"|"answer"' /tmp/game-questions.json; then
             echo "::error::Public question file may expose correct answers."
             exit 1
@@ -49,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           status=$(curl -sS --max-time 25 -o /tmp/admin-login.html -w '%{http_code}' \
-            https://game.dagstudio.ru/admin/reset.php)
+            https://game.khaib.ru/admin/reset.php)
           if [[ "$status" != "200" ]]; then
             echo "::error::Admin login returned HTTP ${status}; expected 200."
             exit 1
@@ -65,14 +65,14 @@ jobs:
           set -euo pipefail
           for path in admin/questions.php admin/players.php admin/player.php; do
             code=$(curl -sS --max-time 25 -o /tmp/quiz-admin-guard.html -w '%{http_code}' \
-              "https://game.dagstudio.ru/$path")
+              "https://game.khaib.ru/$path")
             if [[ "$code" != "302" && "$code" != "303" ]]; then
               echo "::error::Unauthorized $path should redirect to login, got HTTP $code"
               exit 1
             fi
           done
           code=$(curl -sS --max-time 25 -o /tmp/quiz-private-questions -w '%{http_code}' \
-            "https://game.dagstudio.ru/data/private/custom-questions.php")
+            "https://game.khaib.ru/data/private/custom-questions.php")
           if [[ "$code" == "200" && -s /tmp/quiz-private-questions ]]; then
             echo "::error::Protected question bank is exposed."
             exit 1
@@ -83,9 +83,9 @@ jobs:
         run: |
           set -euo pipefail
           code=$(curl -sS --max-time 25 -o /tmp/quiz-write-rejection -w '%{http_code}' \
-            -X POST -H 'Origin: https://game.dagstudio.ru' \
+            -X POST -H 'Origin: https://game.khaib.ru' \
             -H 'Content-Type: application/json' -d '{}' \
-            'https://game.dagstudio.ru/api.php?action=leaderboard')
+            'https://game.khaib.ru/api.php?action=leaderboard')
           if [[ "$code" == "200" || "$code" == "201" ]]; then
             echo "::error::Leaderboard writes must be refused."
             exit 1
@@ -98,14 +98,14 @@ jobs:
           for path in data/private/state.php data/private/admin-config.php \
                       data/private/custom-questions.php .env; do
             status=$(curl -sS --max-time 25 -o /tmp/quiz-protected -w '%{http_code}' \
-              "https://game.dagstudio.ru/$path")
+              "https://game.khaib.ru/$path")
             if [[ "$status" != "403" && "$status" != "404" ]]; then
               echo "::error::Sensitive path /$path must be forbidden or absent, got HTTP $status"
               exit 1
             fi
           done
           status=$(curl -sS --max-time 25 -o /tmp/quiz-internal-question-response -w '%{http_code}' \
-            'https://game.dagstudio.ru/server/questions.php')
+            'https://game.khaib.ru/server/questions.php')
           if [[ "$status" == "200" ]] && grep -Eq '"correct"|"passwordHash"' /tmp/quiz-internal-question-response; then
             echo "::error::Question or account secrets leaked by direct access."
             exit 1
@@ -116,7 +116,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -sSI --max-time 25 'https://game.dagstudio.ru/' -o /tmp/quiz-headers
+          curl -sSI --max-time 25 'https://game.khaib.ru/' -o /tmp/quiz-headers
           for header in content-security-policy x-content-type-options x-frame-options strict-transport-security cross-origin-resource-policy; do
             if ! grep -qi "^${header}:" /tmp/quiz-headers; then
               echo "::error::Missing production response header: ${header}"

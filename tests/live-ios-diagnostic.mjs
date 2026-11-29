@@ -1,5 +1,5 @@
 import { chromium, webkit } from 'playwright';
-const SITE = 'https://game.dagstudio.ru/';
+const SITE = 'https://game.khaib.ru/';
 let failed = false;
 const summarized = [];
 for (const [browserName,browserType] of [['WebKit (iPhone)',webkit],['Chromium',chromium]]) {
@@ -16,7 +16,7 @@ for (const [browserName,browserType] of [['WebKit (iPhone)',webkit],['Chromium',
       const logs=[];
       page.on('console',msg=>{if(msg.type()==='error')logs.push('console: '+msg.text().slice(0,250));});
       page.on('pageerror',err=>logs.push('pageerror: '+err.message.slice(0,350)));
-      page.on('requestfailed',req=>{if(req.url().includes('dagstudio.ru')) logs.push('failed: '+req.url().split('?')[0]+' '+req.failure()?.errorText);});
+      page.on('requestfailed',req=>{if(req.url().includes('game.khaib.ru')) logs.push('failed: '+req.url().split('?')[0]+' '+req.failure()?.errorText);});
       page.on('response',resp=>{
         if(resp.url().includes('/js/') && resp.status()>=400) logs.push('HTTP '+resp.status()+': '+resp.url().split('?')[0]);
       });

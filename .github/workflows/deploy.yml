@@ -1,4 +1,4 @@
-name: Deploy islamgame to game.dagstudio.ru
+name: Deploy islamgame to game.khaib.ru
 
 on:
   push:
@@ -14,15 +14,15 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy via plain FTP (unencrypted)
+    name: Deploy via verified FTPS
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      FTP_SERVER: ${{ secrets.FTP_SERVER }}
-      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-      FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
-      FTP_PORT: ${{ secrets.FTP_PORT }}
+      FTP_SERVER: ${{ secrets.KHAIB_FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.KHAIB_FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.KHAIB_FTP_PASSWORD }}
+      FTP_SERVER_DIR: ${{ secrets.KHAIB_FTP_SERVER_DIR }}
+      FTP_PORT: ${{ secrets.KHAIB_FTP_PORT }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -139,7 +139,10 @@ jobs:
           # Verify multiple existing files. api.php may legitimately be missing\n          # if a previous incomplete FTP deployment needs repair.
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-allow no
+          set ftp:ssl-allow yes
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate yes
           set ftp:passive-mode yes
           set net:max-retries 2
           set net:timeout 30
@@ -165,7 +168,10 @@ jobs:
           FTP_PORT="${FTP_PORT:-21}"
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-allow no
+          set ftp:ssl-allow yes
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate yes
           set ftp:passive-mode yes
           set net:max-retries 2
           set net:timeout 30
@@ -184,7 +190,10 @@ jobs:
           FTP_PORT="${FTP_PORT:-21}"
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-allow no
+          set ftp:ssl-allow yes
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate yes
           set ftp:passive-mode yes
           set net:max-retries 2
           set net:timeout 30
@@ -202,7 +211,10 @@ jobs:
           FTP_PORT="${FTP_PORT:-21}"
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-allow no
+          set ftp:ssl-allow yes
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate yes
           set ftp:passive-mode yes
           set net:max-retries 2
           set net:timeout 30
@@ -238,7 +250,10 @@ jobs:
           FTP_PORT="${FTP_PORT:-21}"
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-allow no
+          set ftp:ssl-allow yes
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate yes
           set ftp:passive-mode yes
           set net:max-retries 2
           set net:timeout 30
@@ -265,7 +280,10 @@ jobs:
           FTP_PORT="${FTP_PORT:-21}"
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-allow no
+          set ftp:ssl-allow yes
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate yes
           set ftp:passive-mode yes
           set net:max-retries 2
           set net:timeout 30
@@ -281,12 +299,12 @@ jobs:
           BUILD="${GITHUB_SHA:0:12}"
           for path in "js/game.bundle.${BUILD}.js" "js/bootstrap.${BUILD}.js" "css/style.${BUILD}.css"; do
             curl --fail --silent --show-error --retry 2 --max-time 25 \
-              "https://game.dagstudio.ru/$path" -o "$RUNNER_TEMP/asset-check"
+              "https://game.khaib.ru/$path" -o "$RUNNER_TEMP/asset-check"
             test -s "$RUNNER_TEMP/asset-check"
             echo "Verified production asset: $path"
           done
           curl --fail --silent --show-error --retry 2 --max-time 25 \
-            "https://game.dagstudio.ru/index.html?build=${GITHUB_SHA}" -o "$RUNNER_TEMP/game-index"
+            "https://game.khaib.ru/index.html?build=${GITHUB_SHA}" -o "$RUNNER_TEMP/game-index"
           grep -q "js/game.bundle.${BUILD}.js" "$RUNNER_TEMP/game-index"
           grep -q "js/bootstrap.${BUILD}.js" "$RUNNER_TEMP/game-index"
           echo "Public HTML points only to immutable release scripts."
@@ -296,7 +314,7 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --retry 2 --max-time 25 \
-            'https://game.dagstudio.ru/manifest.json' -o "$RUNNER_TEMP/manifest-live.json"
+            'https://game.khaib.ru/manifest.json' -o "$RUNNER_TEMP/manifest-live.json"
           python3 - "$RUNNER_TEMP/manifest-live.json" <<'PY'
           import json,sys
           with open(sys.argv[1],encoding='utf8') as f: doc=json.load(f)
@@ -307,7 +325,7 @@ jobs:
           PY
           for sz in 192 512; do
             curl --fail --silent --show-error --retry 2 --max-time 25 \
-              "https://game.dagstudio.ru/assets/images/icon-${sz}.png" -o "$RUNNER_TEMP/icon-${sz}.png"
+              "https://game.khaib.ru/assets/images/icon-${sz}.png" -o "$RUNNER_TEMP/icon-${sz}.png"
             python3 - "$RUNNER_TEMP/icon-${sz}.png" "$sz" <<'PY'
           import struct,sys
           with open(sys.argv[1],'rb') as f: data=f.read(24)
@@ -323,7 +341,7 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --retry 2 --max-time 25 \
-            "https://game.dagstudio.ru/version.json?check=${GITHUB_SHA}" -o "$RUNNER_TEMP/live-version.json"
+            "https://game.khaib.ru/version.json?check=${GITHUB_SHA}" -o "$RUNNER_TEMP/live-version.json"
           python3 - "$RUNNER_TEMP/live-version.json" <<'PY'
           import json,sys,os
           with open(sys.argv[1]) as f: obj=json.load(f)
@@ -336,7 +354,7 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --retry 2 --retry-delay 1 \
-            --max-time 25 "https://game.dagstudio.ru/assets/images/main-logo.webp" \
+            --max-time 25 "https://game.khaib.ru/assets/images/main-logo.webp" \
             -o "$RUNNER_TEMP/public-logo.webp"
           python3 - "$RUNNER_TEMP/public-logo.webp" <<'PY'
           from pathlib import Path
@@ -347,6 +365,6 @@ jobs:
           print('PASS live WebP logo size:',len(blob),'bytes')
           PY
           curl --fail --silent --show-error --retry 2 --max-time 25 \
-            "https://game.dagstudio.ru/" -o "$RUNNER_TEMP/homepage.html"
+            "https://game.khaib.ru/" -o "$RUNNER_TEMP/homepage.html"
           grep -q 'main-logo.webp' "$RUNNER_TEMP/homepage.html"
           echo "PASS live homepage references the optimized logo."
