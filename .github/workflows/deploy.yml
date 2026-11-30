@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy via verified FTPS
+    name: Deploy via plain FTP (unencrypted)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -139,10 +139,7 @@ jobs:
           # Verify multiple existing files. api.php may legitimately be missing\n          # if a previous incomplete FTP deployment needs repair.
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-allow yes
-          set ftp:ssl-force yes
-          set ftp:ssl-protect-data yes
-          set ssl:verify-certificate yes
+          set ftp:ssl-allow no
           set ftp:passive-mode yes
           set net:max-retries 2
           set net:timeout 30
@@ -174,10 +171,7 @@ jobs:
           FTP_PORT="${FTP_PORT:-21}"
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-allow yes
-          set ftp:ssl-force yes
-          set ftp:ssl-protect-data yes
-          set ssl:verify-certificate yes
+          set ftp:ssl-allow no
           set ftp:passive-mode yes
           set net:max-retries 2
           set net:timeout 30
@@ -196,10 +190,7 @@ jobs:
           FTP_PORT="${FTP_PORT:-21}"
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-allow yes
-          set ftp:ssl-force yes
-          set ftp:ssl-protect-data yes
-          set ssl:verify-certificate yes
+          set ftp:ssl-allow no
           set ftp:passive-mode yes
           set net:max-retries 2
           set net:timeout 30
@@ -217,10 +208,7 @@ jobs:
           FTP_PORT="${FTP_PORT:-21}"
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-allow yes
-          set ftp:ssl-force yes
-          set ftp:ssl-protect-data yes
-          set ssl:verify-certificate yes
+          set ftp:ssl-allow no
           set ftp:passive-mode yes
           set net:max-retries 2
           set net:timeout 30
@@ -269,10 +257,7 @@ jobs:
           FTP_PORT="${FTP_PORT:-21}"
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-allow yes
-          set ftp:ssl-force yes
-          set ftp:ssl-protect-data yes
-          set ssl:verify-certificate yes
+          set ftp:ssl-allow no
           set ftp:passive-mode yes
           set net:max-retries 2
           set net:timeout 30
@@ -365,10 +350,7 @@ jobs:
           FTP_PORT="${FTP_PORT:-21}"
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-allow yes
-          set ftp:ssl-force yes
-          set ftp:ssl-protect-data yes
-          set ssl:verify-certificate yes
+          set ftp:ssl-allow no
           set ftp:passive-mode yes
           set net:max-retries 2
           set net:timeout 30

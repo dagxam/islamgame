@@ -42,10 +42,7 @@ jobs:
           FTP_PORT="${FTP_PORT:-21}"
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
           set cmd:fail-exit yes
-          set ftp:ssl-allow yes
-          set ftp:ssl-force yes
-          set ftp:ssl-protect-data yes
-          set ssl:verify-certificate yes
+          set ftp:ssl-allow no
           set ftp:passive-mode yes
           set net:max-retries 2
           set net:timeout 30
