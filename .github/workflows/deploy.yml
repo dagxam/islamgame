@@ -18,11 +18,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      FTP_SERVER: ${{ secrets.KHAIB_FTP_SERVER }}
-      FTP_USERNAME: ${{ secrets.KHAIB_FTP_USERNAME }}
-      FTP_PASSWORD: ${{ secrets.KHAIB_FTP_PASSWORD }}
-      FTP_SERVER_DIR: ${{ secrets.KHAIB_FTP_SERVER_DIR }}
-      FTP_PORT: ${{ secrets.KHAIB_FTP_PORT }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
+      FTP_PORT: ${{ secrets.FTP_PORT }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -149,9 +149,15 @@ jobs:
           cls -1 "$FTP_SERVER_DIR/index.html"
           cls -1 "$FTP_SERVER_DIR/js/game.js"
           cls -1 "$FTP_SERVER_DIR/data/leaderboard.json"
+          get "$FTP_SERVER_DIR/index.html" -o "$RUNNER_TEMP/ftp-current-index.html"
+          get "$FTP_SERVER_DIR/js/game.js" -o "$RUNNER_TEMP/ftp-current-game.js"
           bye
           LFTP
-          echo "Remote game files found; verified target before upload."
+          # Match the FTP directory to the intended public domain before writing.
+          curl --fail --silent --show-error --max-time 30 --retry 2 -H 'Cache-Control: no-cache' "https://game.khaib.ru/index.html?preflight=${GITHUB_SHA}" -o "$RUNNER_TEMP/http-current-index.html"
+          curl --fail --silent --show-error --max-time 30 --retry 2 -H 'Cache-Control: no-cache' "https://game.khaib.ru/js/game.js?preflight=${GITHUB_SHA}" -o "$RUNNER_TEMP/http-current-game.js"
+          cmp -s "$RUNNER_TEMP/ftp-current-index.html" "$RUNNER_TEMP/http-current-index.html" && cmp -s "$RUNNER_TEMP/ftp-current-game.js" "$RUNNER_TEMP/http-current-game.js" || { echo "::error::FTP files do not match game.khaib.ru. Check target directory; no writes performed."; exit 1; }
+          echo "Remote game files match game.khaib.ru; verified target before upload."
 
       - name: Generate and upload compact game logo
         shell: bash
@@ -238,29 +244,12 @@ jobs:
             --exclude-glob tests/ \
             --exclude-glob node_modules/ \
             --exclude-glob README.md \
+            --exclude-glob MIGRATION.md \
+            --exclude-glob SECURITY.md \
             --exclude-glob .gitignore \
             ./ "$FTP_SERVER_DIR"
           bye
           LFTP
-
-      - name: Publish update marker only after website files
-        shell: bash
-        run: |
-          set -euo pipefail
-          FTP_PORT="${FTP_PORT:-21}"
-          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
-          set cmd:fail-exit yes
-          set ftp:ssl-allow yes
-          set ftp:ssl-force yes
-          set ftp:ssl-protect-data yes
-          set ssl:verify-certificate yes
-          set ftp:passive-mode yes
-          set net:max-retries 2
-          set net:timeout 30
-          put version.json -o "$FTP_SERVER_DIR/version.json"
-          bye
-          LFTP
-          echo "Current deployed build marker published."
 
       - name: Detect changed media files
         id: media
@@ -336,19 +325,6 @@ jobs:
           PY
           done
 
-      - name: Check published web update marker
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl --fail --silent --show-error --retry 2 --max-time 25 \
-            "https://game.khaib.ru/version.json?check=${GITHUB_SHA}" -o "$RUNNER_TEMP/live-version.json"
-          python3 - "$RUNNER_TEMP/live-version.json" <<'PY'
-          import json,sys,os
-          with open(sys.argv[1]) as f: obj=json.load(f)
-          assert obj.get('build') == os.environ['GITHUB_SHA'][:12], 'Live update version not published'
-          print('PASS web release marker:',obj['build'])
-          PY
-
       - name: Verify optimized live logo and index page
         shell: bash
         run: |
@@ -368,3 +344,49 @@ jobs:
             "https://game.khaib.ru/" -o "$RUNNER_TEMP/homepage.html"
           grep -q 'main-logo.webp' "$RUNNER_TEMP/homepage.html"
           echo "PASS live homepage references the optimized logo."
+
+      - name: Verify new admin routes and public configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 30 "https://game.khaib.ru/admin/reset.php" -o "$RUNNER_TEMP/admin-login.html"
+          grep -q "id=\"password\"" "$RUNNER_TEMP/admin-login.html"
+          grep -q "admin.css?v=20261130" "$RUNNER_TEMP/admin-login.html"
+          code=$(curl -sS --max-time 30 -o /dev/null -w "%{http_code}" "https://game.khaib.ru/admin/password.php")
+          [[ "$code" == 302 || "$code" == 303 ]]
+          curl --fail --silent --show-error --max-time 30 "https://game.khaib.ru/api.php?action=config" -o "$RUNNER_TEMP/live-config.json"
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert isinstance(d["enabled"],bool)' "$RUNNER_TEMP/live-config.json"
+          echo "Admin login, password route protection and public API verified."
+
+      - name: Publish update marker only after website files
+        shell: bash
+        run: |
+          set -euo pipefail
+          FTP_PORT="${FTP_PORT:-21}"
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
+          set cmd:fail-exit yes
+          set ftp:ssl-allow yes
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate yes
+          set ftp:passive-mode yes
+          set net:max-retries 2
+          set net:timeout 30
+          put version.json -o "$FTP_SERVER_DIR/version.json"
+          bye
+          LFTP
+          echo "Current deployed build marker published."
+
+      - name: Check published web update marker
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 2 --max-time 25 \
+            "https://game.khaib.ru/version.json?check=${GITHUB_SHA}" -o "$RUNNER_TEMP/live-version.json"
+          python3 - "$RUNNER_TEMP/live-version.json" <<'PY'
+          import json,sys,os
+          with open(sys.argv[1]) as f: obj=json.load(f)
+          assert obj.get('build') == os.environ['GITHUB_SHA'][:12], 'Live update version not published'
+          print('PASS web release marker:',obj['build'])
+          PY
+
