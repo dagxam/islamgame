@@ -20,9 +20,8 @@ try { $custom = quizCustomQuestions(); }
 catch (Throwable $e) { http_response_code(503); exit('Хранилище вопросов временно недоступно'); }
 ?>
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Вопросы — Ислам Квиз</title><link rel="stylesheet" href="admin.css?v=1"></head>
-<body><div class="shell"><aside class="sidebar"><div class="brand">☪ ISLAM QUIZ <small>CONTROL CENTER</small></div>
-<nav><a href="index.php">📊 Обзор</a><a href="settings.php">⚙ Настройки</a><a href="questions.php" aria-current="page">📚 Вопросы</a><a href="players.php">🛡 Игроки и нарушения</a><a href="reset.php">🏆 Рейтинг</a><a href="../index.html">↗ Открыть игру</a></nav></aside>
+<title>Вопросы — Ислам Квиз</title><link rel="stylesheet" href="admin.css?v=20261130"></head>
+<body><div class="shell"><?php require __DIR__.'/navigation.php'; ?>
 <main class="content"><header class="top"><div><p class="eyebrow">Банк знаний</p><h1>Управление вопросами</h1><p class="muted">Добавление вопросов без публикации правильных ответов в браузере.</p></div><span class="chip"><?=count($custom)?> добавлено</span></header>
 <?php if ($error!==''): ?><p class="alert error" role="alert"><?=adminEscape($error)?></p><?php endif; ?>
 <?php if ($success!==''): ?><p class="alert success" role="status"><?=adminEscape($success)?></p><?php endif; ?>

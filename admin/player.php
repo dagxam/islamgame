@@ -26,11 +26,8 @@ $entry=$state['leaderboard'][$id]??['records'=>[],'games'=>0];
 $ban=quizActiveBan($state,$id);$review=$state['reviews'][$id]??null;
 ?>
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title><?=adminEscape((string)$p['name'])?> — Управление игроком</title><link rel="stylesheet" href="admin.css?v=2"></head><body>
-<div class="shell"><aside class="sidebar"><div class="brand">☪ ISLAM QUIZ <small>CONTROL CENTER</small></div>
-<nav><a href="index.php">📊 Обзор</a><a href="settings.php">⚙ Настройки</a>
-<a href="questions.php">📚 Вопросы</a><a href="players.php" aria-current="page">🛡 Игроки и рейтинг</a>
-<a href="reset.php">🏆 Общий сброс</a><a href="../index.html">↗ Игра</a></nav></aside>
+<title><?=adminEscape((string)$p['name'])?> — Управление игроком</title><link rel="stylesheet" href="admin.css?v=20261130"></head><body>
+<div class="shell"><?php require __DIR__.'/navigation.php'; ?>
 <main class="content">
 <a class="admin-back" href="players.php">← Все игроки</a>
 <header class="top"><div><p class="eyebrow">Карточка игрока</p>

@@ -188,3 +188,36 @@ assert beta_id not in state["players"] and beta_id not in state["leaderboard"]
 assert list(Path("data/private/backups").glob("player-*.php")), "Missing player backup"
 assert Path("data/private/admin-player-audit.php").exists(), "Missing admin audit trail"
 print("PASS admin profile, password, rating and delete with backup and audit")
+
+# Password change: two independent administrator sessions, CSRF, current password,
+# persistent hash replacement and invalidation of old sessions.
+other_admin=client()
+status,page=send(other_admin,"/admin/reset.php")
+token=re.search(r'name="csrf" value="([^"]+)"',page).group(1)
+status,page=send(other_admin,"/admin/reset.php",form=[("csrf",token),("password",ADMIN_PASSWORD)])
+expect(status,200,"Second admin session")
+status,page=send(admin,"/admin/password.php")
+expect(status,200,"Admin password form")
+token=re.search(r'name="csrf" value="([^"]+)"',page).group(1)
+new_admin_password="new-test-admin-password-2026"
+fields=[("csrf",token),("current",ADMIN_PASSWORD),("new",new_admin_password),("confirm",new_admin_password)]
+status,page=send(admin,"/admin/password.php",form=[("csrf","wrong"),*fields[1:]])
+expect(status,403,"Password change rejects CSRF")
+status,page=send(admin,"/admin/password.php",form=[("csrf",token),("current","wrong-password"),*fields[2:]])
+expect(status,200,"Password change rejects wrong current password")
+assert "Текущий пароль неверен" in page
+status,page=send(admin,"/admin/password.php",form=fields)
+expect(status,200,"Password changed and redirected to login")
+assert 'id="password"' in page
+status,page=send(other_admin,"/admin/settings.php")
+expect(status,200,"Old admin session redirected")
+assert 'id="password"' in page
+token=re.search(r'name="csrf" value="([^"]+)"',page).group(1)
+status,page=send(other_admin,"/admin/reset.php",form=[("csrf",token),("password",ADMIN_PASSWORD)])
+assert "Неверный пароль" in page
+token=re.search(r'name="csrf" value="([^"]+)"',page).group(1)
+status,page=send(other_admin,"/admin/reset.php",form=[("csrf",token),("password",new_admin_password)])
+expect(status,200,"New administrator password works")
+assert "Центр управления" in page
+assert new_admin_password not in Path("data/private/admin-config.php").read_text()
+print("PASS administrator password rotation and stale-session invalidation")

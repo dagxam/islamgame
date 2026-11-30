@@ -1,11 +1,12 @@
 <?php
 declare(strict_types=1);
 /** Shared server-side authorization for all administration screens. */
+require_once __DIR__ . '/credentials.php';
 ini_set('display_errors', '0');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store, private');
 header('X-Frame-Options: DENY');
-header("Content-Security-Policy: default-src 'none'; style-src 'self' 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 $secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 if (!$secure && !in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1','::1'], true)) {
     http_response_code(403); exit('Для входа необходим HTTPS');
@@ -13,8 +14,9 @@ if (!$secure && !in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1','::1'], tr
 session_name('islamquiz_admin');
 session_set_cookie_params(['lifetime'=>0,'path'=>'/admin/','secure'=>$secure,'httponly'=>true,'samesite'=>'Strict']);
 session_start();
-if (empty($_SESSION['admin']) || (time() - (int)($_SESSION['admin_at'] ?? 0)) > 3600) {
-    unset($_SESSION['admin']);
+$adminConfig = adminReadConfig();
+if (!adminSessionValid($adminConfig)) {
+    unset($_SESSION['admin'], $_SESSION['admin_tag'], $_SESSION['admin_at']);
     header('Location: reset.php',true,302); exit;
 }
 $_SESSION['admin_at'] = time();

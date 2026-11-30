@@ -2,7 +2,7 @@ name: Security integration tests (isolated)
 
 on:
   push:
-    branches: [main]
+    branches: [main, migration/game-khaib-ru]
     paths:
       - 'api.php'
       - 'server/**'

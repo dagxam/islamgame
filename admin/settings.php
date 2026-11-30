@@ -23,11 +23,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 }
 ?>
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Настройки — Ислам Квиз</title><link rel="stylesheet" href="admin.css?v=1"></head>
-<body><div class="shell"><aside class="sidebar"><div class="brand">☪ ISLAM QUIZ <small>CONTROL CENTER</small></div>
-<nav><a href="index.php">📊 Обзор</a><a href="settings.php" aria-current="page">⚙ Настройки</a>
-<a href="questions.php">📚 Вопросы</a><a href="players.php">🛡 Игроки и нарушения</a>
-<a href="reset.php">🏆 Рейтинг</a><a href="../index.html">↗ Открыть игру</a></nav></aside>
+<title>Настройки — Ислам Квиз</title><link rel="stylesheet" href="admin.css?v=20261130"></head>
+<body><div class="shell"><?php require __DIR__.'/navigation.php'; ?>
 <main class="content"><header class="top"><div><p class="eyebrow">Параметры платформы</p><h1>Настройки игры</h1>
 <p class="muted">Все изменения сохраняются на сервере и действуют на новые игровые сессии.</p></div><span class="chip">⚙ Управление</span></header>
 <?php if($error!==''):?><p class="alert error" role="alert"><?=adminEscape($error)?></p><?php endif;?>
@@ -45,4 +42,4 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 <?php endforeach; ?>
 </div><p class="muted">Хотя бы один режим должен быть доступен. Действующие раунды не прерываются.</p>
 <button type="submit">Сохранить изменения</button>
-</form></section></main></div></body></html>
+</form></section><section class="panel"><h2>Безопасность</h2><p class="muted">Измените отдельный пароль администратора.</p><a class="action" href="password.php">Сменить пароль</a></section></main></div></body></html>

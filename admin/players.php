@@ -37,11 +37,8 @@ $page=min($page,$maxPages);
 $rows=array_slice($rows,($page-1)*$pageSize,$pageSize);
 ?>
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Игроки и рейтинг — Ислам Квиз</title><link rel="stylesheet" href="admin.css?v=2"></head><body>
-<div class="shell"><aside class="sidebar"><div class="brand">☪ ISLAM QUIZ <small>CONTROL CENTER</small></div>
-<nav><a href="index.php">📊 Обзор</a><a href="settings.php">⚙ Настройки</a>
-<a href="questions.php">📚 Вопросы</a><a href="players.php" aria-current="page">🛡 Игроки и рейтинг</a>
-<a href="reset.php">🏆 Общий сброс</a><a href="../index.html">↗ Открыть игру</a></nav></aside>
+<title>Игроки и рейтинг — Ислам Квиз</title><link rel="stylesheet" href="admin.css?v=20261130"></head><body>
+<div class="shell"><?php require __DIR__.'/navigation.php'; ?>
 <main class="content"><header class="top"><div><p class="eyebrow">Система управления</p><h1>Игроки и рейтинг</h1>
 <p class="muted">Профили, блокировки, смена пароля и ручная корректировка рекордов.</p></div><span class="chip"><?=count($state['players'])?> игроков</span></header>
 <div class="admin-stats">
@@ -52,18 +49,18 @@ $rows=array_slice($rows,($page-1)*$pageSize,$pageSize);
 <section class="panel"><div class="panel-title-row"><h2>Список игроков</h2><span class="muted">Найдено: <?=$total?></span></div>
 <form method="get" class="admin-search"><label for="q">Поиск по имени, логину или ID</label>
 <div class="search-row"><input id="q" name="q" type="text" value="<?=adminEscape($query)?>" placeholder="Найти игрока…" maxlength="80"><button type="submit">Поиск</button></div></form>
-<div class="table-wrap"><table class="list-table"><thead><tr>
+<div class="table-wrap"><table class="list-table players-table"><thead><tr>
 <th>Игрок</th><th>Аккаунт</th><th>Рекорды</th><th>Статус</th><th>Управление</th></tr></thead><tbody>
 <?php foreach ($rows as $p): ?>
 <tr><td><span class="player-avatar"><?=adminEscape($p['avatar'])?></span><strong><?=adminEscape($p['name'])?></strong>
 <small class="subtext"><?=adminEscape(substr($p['id'],0,8))?></small></td>
-<td><?php if($p['linked']):?><span class="status">Аккаунт</span><small class="subtext"><?=adminEscape($p['username'])?></small>
+<td data-label="Аккаунт"><?php if($p['linked']):?><span class="status">Аккаунт</span><small class="subtext"><?=adminEscape($p['username'])?></small>
 <?php else:?><span class="status review">Гость</span><small class="subtext">В Зал славы не попадает</small><?php endif;?></td>
-<td><span class="score-small">1м: <?=isset($p['rank']['60'])?(int)$p['rank']['60']:'—'?></span>
+<td data-label="Рекорды"><span class="score-small">1м: <?=isset($p['rank']['60'])?(int)$p['rank']['60']:'—'?></span>
 <span class="score-small">2м: <?=isset($p['rank']['120'])?(int)$p['rank']['120']:'—'?></span>
 <span class="score-small">3м: <?=isset($p['rank']['180'])?(int)$p['rank']['180']:'—'?></span>
 <small class="subtext">Игр: <?=$p['games']?></small></td>
-<td><?php if($p['ban']):?><span class="status banned">Блокирован</span>
+<td data-label="Статус"><?php if($p['ban']):?><span class="status banned">Блокирован</span>
 <?php elseif($p['review']):?><span class="status review">На проверке</span>
 <?php else:?><span class="status">Активен</span><?php endif;?></td>
 <td><a class="action" href="player.php?id=<?=rawurlencode($p['id'])?>">Управлять</a></td></tr>

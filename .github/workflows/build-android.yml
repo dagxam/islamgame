@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'mobile/**'
+      - 'admin/**'
       - '.github/workflows/build-android.yml'
 
 permissions:
