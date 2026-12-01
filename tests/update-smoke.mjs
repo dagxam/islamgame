@@ -67,6 +67,7 @@ try {
   await page.waitForTimeout(2200);
   if(await page.locator('#update-overlay').isVisible())
     throw new Error('Updated build still prompts');
+  if(new URL(page.url()).searchParams.has('quiz-update')) throw new Error('Update URL was not normalized');
   console.log('PASS Update reloads new version without repeated modal');
 
   // A new version must not interrupt an active round; defer until a safe screen.

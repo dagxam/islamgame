@@ -213,7 +213,7 @@ jobs:
           tracked=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
           paths=[]
           for path in tracked:
-              if path in ('.htaccess','api.php','manifest.json','data/.htaccess','data/private/.htaccess','server/.htaccess') or (path.startswith(('admin/','server/','css/','js/')) and path.endswith(('.php','.css','.js'))):
+              if path in ('.htaccess','api.php','manifest.json','data/.htaccess','server/.htaccess') or (path.startswith(('admin/','server/','css/','js/')) and path.endswith(('.php','.css','.js'))):
                   if not re.fullmatch(r'[A-Za-z0-9_./-]+',path): raise ValueError('Unsafe file path')
                   paths.append(path)
           assert 'admin/password.php' in paths and 'api.php' in paths
@@ -221,6 +221,7 @@ jobs:
           paths.sort(key=lambda p:(p=='api.php',not p.endswith('.htaccess'),p))
           commands=['set cmd:fail-exit yes','set ftp:ssl-allow no','set ftp:passive-mode yes','set net:max-retries 3','set net:timeout 45','set xfer:use-temp-file yes']
           for path in paths:
+              commands.append(f'echo Publishing {path}')
               commands.append(f'put "{path}" -o "{root}/{path}"')
           commands.append('bye')
           with open(os.path.join(os.environ['RUNNER_TEMP'],'publish-code.lftp'),'w') as file: file.write('\n'.join(commands)+'\n')
@@ -359,6 +360,7 @@ jobs:
           set ftp:passive-mode yes
           set net:max-retries 2
           set net:timeout 30
+          set xfer:use-temp-file yes
           put version.json -o "$FTP_SERVER_DIR/version.json"
           bye
           LFTP

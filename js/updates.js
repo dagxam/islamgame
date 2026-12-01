@@ -122,6 +122,7 @@ async function applyUpdate() {
       .map(node => new URL(node.getAttribute('src') || node.getAttribute('href'), target));
     const release = assets.filter(url => url.origin === location.origin &&
       url.pathname.includes('.'+expected+'.'));
+    if (!['localhost','127.0.0.1'].includes(location.hostname) && !['/js/game.bundle.'+expected+'.js','/js/bootstrap.'+expected+'.js','/css/style.'+expected+'.css'].every(path=>release.some(url=>url.pathname===path))) throw new Error('Неполная сборка');
     if (release.length) {
       await Promise.all(release.map(async url => {
         const file = await fetch(url.href,{cache:'no-store',credentials:'same-origin',signal:controller.signal});
@@ -152,13 +153,21 @@ async function applyUpdate() {
   } finally { clearTimeout(timeout); }
 }
 export function initUpdates() {
+  const url = new URL(location.href);
+  if (url.searchParams.has('quiz-update')) {
+    const expected = url.searchParams.get('quiz-update');
+    url.searchParams.delete('quiz-update');
+    url.searchParams.delete('t');
+    try { history.replaceState(history.state, '', url.href); } catch {}
+    if (expected === installedBuild) setStatus('Обновление успешно установлено.');
+  }
   const version = el('update-current-version');
   if (version) version.textContent = validBuild ? 'Версия сайта: ' + installedBuild.slice(0,7) : 'Версия сайта: разработка';
   el('btn-check-update')?.addEventListener('click', () => checkUpdate(true));
   el('btn-update-now')?.addEventListener('click', applyUpdate);
   el('btn-update-later')?.addEventListener('click', later);
   el('update-overlay')?.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') { event.preventDefault(); later(); }
+    if (event.key === 'Escape') { event.preventDefault(); if (!applying) later(); }
     if (event.key === 'Tab') {
       const focusable = [el('btn-update-now'),el('btn-update-later')].filter(Boolean);
       if (!focusable.length) return;
