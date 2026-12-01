@@ -61,6 +61,11 @@ self.addEventListener('fetch', (event) => {
   if (path === '/api.php' || path.startsWith('/admin/') ||
       path.startsWith('/data/') || path.startsWith('/server/')) return;
   const isHome = path === '/' || path === '/index.html';
+  // Explicit update requests must never return a stale offline HTML document.
+  if (isHome && url.searchParams.has('quiz-update')) {
+    event.respondWith(fetchWithTimeout(new Request(request,{cache:'no-store'}),15000));
+    return;
+  }
   if (!isHome && !validStatic(path)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
@@ -80,7 +85,7 @@ self.addEventListener('fetch', (event) => {
       }
     }
     try {
-      const response = await fetchWithTimeout(request, isHome ? 7000 : 4500);
+      const response = await fetchWithTimeout(isHome ? new Request(request,{cache:'no-store'}) : request, isHome ? 7000 : 4500);
       if (response.ok && response.type === 'basic') {
         const key = isHome ? new Request('./index.html') : request;
         event.waitUntil(cache.put(key, response.clone()).catch(() => {}));

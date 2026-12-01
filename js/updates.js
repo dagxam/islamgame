@@ -6,7 +6,7 @@ const versionMeta = document.querySelector('meta[name="quiz-build"]');
 const installedBuild = versionMeta?.content ?? 'development';
 const validBuild = /^[a-f0-9]{12}$/.test(installedBuild);
 const VERSION_URL = './version.json';
-const CHECK_INTERVAL_MS = 5 * 60 * 1000;
+const CHECK_INTERVAL_MS = 30 * 1000;
 
 let nextBuild = null;
 let checking = false;
@@ -72,7 +72,7 @@ async function checkUpdate(manual = false) {
     if (manual) setStatus('Обновления проверяются после публикации на сайте.');
     return;
   }
-  if (!manual && Date.now() - checkedAt < 60000) return;
+  if (!manual && Date.now() - checkedAt < 15000) return;
   checking = true;
   const button = el('btn-check-update');
   if (button) button.disabled = true;
@@ -101,23 +101,55 @@ async function applyUpdate() {
   if (applying || !nextBuild || isPlaying()) return;
   applying = true;
   const button = el('btn-update-now');
-  if (button) { button.disabled = true; button.textContent = 'Обновляем…'; }
+  const description = el('update-description');
+  const laterButton = el('btn-update-later');
+  if (button) { button.disabled = true; button.textContent = 'Проверяем файлы…'; }
+  if (laterButton) laterButton.disabled = true;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 18000);
   try {
-    // Trigger SW update if available. If it is slow, HTML reload is still safe.
-    if ('serviceWorker' in navigator) {
-      const registration = await navigator.serviceWorker.getRegistration();
-      if (registration) {
-        await Promise.race([
-          registration.update().catch(() => {}),
-          new Promise(resolve => setTimeout(resolve, 2500))
-        ]);
-        if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
-      }
+    const expected = await getCurrentVersion();
+    const target = new URL('./index.html', location.href);
+    target.searchParams.set('quiz-update', expected);
+    target.searchParams.set('t', String(Date.now()));
+    const response = await fetch(target.href, {cache:'no-store', credentials:'same-origin', signal:controller.signal});
+    if (!response.ok) throw new Error('HTTP '+response.status);
+    const documentNew = new DOMParser().parseFromString(await response.text(),'text/html');
+    if (documentNew.querySelector('meta[name="quiz-build"]')?.content !== expected)
+      throw new Error('Сервер ещё не отдал новую страницу');
+    // Validate the new release before navigating; never clear user or offline data.
+    const assets = [...documentNew.querySelectorAll('script[src],link[rel="stylesheet"][href]')]
+      .map(node => new URL(node.getAttribute('src') || node.getAttribute('href'), target));
+    const release = assets.filter(url => url.origin === location.origin &&
+      url.pathname.includes('.'+expected+'.'));
+    if (release.length) {
+      await Promise.all(release.map(async url => {
+        const file = await fetch(url.href,{cache:'no-store',credentials:'same-origin',signal:controller.signal});
+        if (!file.ok || !(await file.arrayBuffer()).byteLength) throw new Error('Файл обновления недоступен');
+      }));
     }
-  } catch {
-    // Reload works on browsers without SW support too.
-  }
-  location.reload();
+    if (await getCurrentVersion() !== expected) throw new Error('Публикуется следующая версия');
+    if (isPlaying()) throw new Error('Завершите текущий раунд');
+    if ('serviceWorker' in navigator) {
+      try {
+        const registration = await Promise.race([navigator.serviceWorker.getRegistration(),new Promise(resolve=>setTimeout(()=>resolve(null),1000))]);
+        if (registration) {
+          await Promise.race([registration.update().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,2500))]);
+          registration.waiting?.postMessage({type:'SKIP_WAITING'});
+        }
+      } catch {}
+    }
+    if (isPlaying()) throw new Error('Завершите текущий раунд');
+    target.searchParams.set('t',String(Date.now()));
+    if (button) button.textContent = 'Открываем новую версию…';
+    location.replace(target.href);
+  } catch (error) {
+    applying = false;
+    if (button) { button.disabled = false; button.textContent = 'Повторить обновление'; }
+    if (laterButton) laterButton.disabled = false;
+    if (description) description.textContent = 'Новая версия пока недоступна полностью. Проверьте соединение и повторите попытку. Ваши данные сохранены.';
+    setStatus('Обновление не завершено. Повторите попытку.');
+  } finally { clearTimeout(timeout); }
 }
 export function initUpdates() {
   const version = el('update-current-version');

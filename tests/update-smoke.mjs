@@ -13,7 +13,7 @@ try {
   });
   const page = await context.newPage();
   // Isolate UI tests from the real service worker: response rewriting works only for page requests.\n  // Production service worker behavior is checked by independent network/PWA tests.\n  // Simulate a production-stamped page. Test data is never sent to the live domain.
-  await page.route(base, async route => {
+  await page.route(url => url.origin === new URL(base).origin && (url.pathname === '/' || url.pathname === '/index.html'), async route => {
     const response = await route.fetch();
     const html = (await response.text()).replace(
       '<meta name="quiz-build" content="development">',
@@ -53,6 +53,10 @@ try {
   await page.locator('#update-overlay').waitFor({state:'visible',timeout:10000});
   console.log('PASS Later is reversible through explicit settings check');
 
+  await page.locator('#btn-update-now').click();
+  await page.locator('#btn-update-now').filter({hasText:'Повторить обновление'}).waitFor({timeout:20000});
+  if((await page.locator('meta[name="quiz-build"]').getAttribute('content'))!==OLD) throw new Error('Incomplete release must not reload');
+  console.log('PASS incomplete deployment preserves existing page and offers retry');
   currentBuild=NEW; // Simulate successful publishing before the browser reloads.
   const reload=page.waitForEvent('load',{timeout:20000});
   await page.locator('#btn-update-now').click();

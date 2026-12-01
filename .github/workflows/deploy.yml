@@ -10,13 +10,13 @@ permissions:
 
 concurrency:
   group: islamgame-production
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
     name: Deploy via plain FTP (unencrypted)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     env:
       FTP_SERVER: ${{ secrets.FTP_SERVER }}
       FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -201,43 +201,31 @@ jobs:
           LFTP
           echo "Immutable release assets available before publishing index.html."
 
-      - name: Upload website (FTP, no remote deletion)
+      - name: Upload only explicit public code files (never traverse player storage)
         shell: bash
         run: |
           set -euo pipefail
           FTP_PORT="${FTP_PORT:-21}"
-          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
-          set cmd:fail-exit yes
-          set ftp:ssl-allow no
-          set ftp:passive-mode yes
-          set net:max-retries 2
-          set net:timeout 30
-          mirror --reverse --verbose --no-perms --no-symlinks \
-            --exclude-glob .git/ \
-            --exclude-glob .github/ \
-            --exclude-glob .env \
-            --exclude-glob .env.* \
-            --exclude-glob "*.sql" \
-            --exclude-glob "*.sqlite" \
-            --exclude-glob "*.sqlite3" \
-            --exclude-glob "*.log" \
-            --exclude-glob "*.bak" \
-            --exclude-glob "*.zip" \
-            --exclude-glob data/private/ \
-            --exclude-glob data/leaderboard.json \
-            --exclude-glob data/questions.json \
-            --exclude-glob version.json \
-            --exclude-glob mobile/ \
-            --exclude-glob assets/ \
-            --exclude-glob tests/ \
-            --exclude-glob node_modules/ \
-            --exclude-glob README.md \
-            --exclude-glob MIGRATION.md \
-            --exclude-glob SECURITY.md \
-            --exclude-glob .gitignore \
-            ./ "$FTP_SERVER_DIR"
-          bye
-          LFTP
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, subprocess, re
+          root=os.environ['FTP_SERVER_DIR'].rstrip('/')
+          tracked=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
+          paths=[]
+          for path in tracked:
+              if path in ('.htaccess','api.php','manifest.json','data/.htaccess','data/private/.htaccess','server/.htaccess') or (path.startswith(('admin/','server/','css/','js/')) and path.endswith(('.php','.css','.js'))):
+                  if not re.fullmatch(r'[A-Za-z0-9_./-]+',path): raise ValueError('Unsafe file path')
+                  paths.append(path)
+          assert 'admin/password.php' in paths and 'api.php' in paths
+          # Deploy dependencies first; API and HTML only after the rest of the code.
+          paths.sort(key=lambda p:(p=='api.php',not p.endswith('.htaccess'),p))
+          commands=['set cmd:fail-exit yes','set ftp:ssl-allow no','set ftp:passive-mode yes','set net:max-retries 3','set net:timeout 45','set xfer:use-temp-file yes']
+          for path in paths:
+              commands.append(f'put "{path}" -o "{root}/{path}"')
+          commands.append('bye')
+          with open(os.path.join(os.environ['RUNNER_TEMP'],'publish-code.lftp'),'w') as file: file.write('\n'.join(commands)+'\n')
+          PY
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" < "$RUNNER_TEMP/publish-code.lftp"
 
       - name: Detect changed media files
         id: media
@@ -263,6 +251,23 @@ jobs:
           set net:timeout 30
           mirror --reverse --verbose --no-perms --no-symlinks \
             ./assets "$FTP_SERVER_DIR/assets"
+          bye
+          LFTP
+
+      - name: Publish HTML and service worker after code and media
+        shell: bash
+        run: |
+          set -euo pipefail
+          FTP_PORT="${FTP_PORT:-21}"
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
+          set cmd:fail-exit yes
+          set ftp:ssl-allow no
+          set ftp:passive-mode yes
+          set net:max-retries 3
+          set net:timeout 45
+          set xfer:use-temp-file yes
+          put index.html -o "$FTP_SERVER_DIR/index.html"
+          put service-worker.js -o "$FTP_SERVER_DIR/service-worker.js"
           bye
           LFTP
 
