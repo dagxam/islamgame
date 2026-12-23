@@ -1,0 +1,66 @@
+name: Build unsigned iPhone IPA (test only)
+on:
+  push:
+    branches: [ios-unsigned-test]
+    paths:
+      - '.github/workflows/build-ios-unsigned.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ipa:
+    if: github.ref == 'refs/heads/ios-unsigned-test'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate native iOS project
+        working-directory: mobile
+        run: |
+          npm install --no-audit --no-fund --save-exact @capacitor/core@8.7.2 @capacitor/android@8.7.2 @capacitor/ios@8.7.2 @capacitor/cli@8.7.2
+          npx cap add ios
+          npx cap sync ios
+      - name: Build unsigned device app (not simulator)
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          ICON_DIR=mobile/ios/App/App/Assets.xcassets/AppIcon.appiconset
+          test -d "$ICON_DIR"
+          sips -s format png -z 1024 1024 assets/images/main-logo.png --out "$ICON_DIR/AppIcon-512@2x.png"
+          if [[ -d mobile/ios/App/App.xcworkspace ]]; then
+            PROJECT=(-workspace mobile/ios/App/App.xcworkspace)
+          else
+            PROJECT=(-project mobile/ios/App/App.xcodeproj)
+          fi
+          VERSION="$(node -p "require('./mobile/package.json').version")"
+          DERIVED="$RUNNER_TEMP/IslamQuizDevice"
+          xcodebuild "${PROJECT[@]}" -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath "$DERIVED" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' \
+            PRODUCT_BUNDLE_IDENTIFIER=ru.dagstudio.islamquiz \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build
+          APP="$DERIVED/Build/Products/Release-iphoneos/App.app"
+          test -d "$APP"
+          BIN=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = ru.dagstudio.islamquiz
+          lipo -archs "$APP/$BIN" | grep -qw arm64
+          xcrun vtool -show-build "$APP/$BIN" | grep -Eq 'platform IOS$'
+          test -f "$APP/public/index.html"
+          grep -q 'game.khaib.ru' "$APP/public/index.html"
+          mkdir -p "$RUNNER_TEMP/unsigned/Payload" "$GITHUB_WORKSPACE/dist"
+          ditto "$APP" "$RUNNER_TEMP/unsigned/Payload/App.app"
+          (cd "$RUNNER_TEMP/unsigned" && zip -qry "$GITHUB_WORKSPACE/dist/IslamQuiz-1.4.0-unsigned.ipa" Payload)
+          unzip -t "$GITHUB_WORKSPACE/dist/IslamQuiz-1.4.0-unsigned.ipa" | tail -1
+          echo 'Unsigned iPhone IPA: sign with your own valid Apple certificate and provisioning profile before installing.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: islamquiz-ios-unsigned-ipa
+          path: dist/IslamQuiz-1.4.0-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
