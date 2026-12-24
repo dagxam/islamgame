@@ -11,7 +11,7 @@ permissions:
 jobs:
   ipa:
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +43,7 @@ jobs:
           DERIVED="$RUNNER_TEMP/IslamQuizDevice"
           xcodebuild "${PROJECT[@]}" -scheme App -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath "$DERIVED" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' \
             PRODUCT_BUNDLE_IDENTIFIER=ru.dagstudio.islamquiz \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="1000$GITHUB_RUN_NUMBER" build
           APP="$DERIVED/Build/Products/Release-iphoneos/App.app"
