@@ -12,6 +12,7 @@ catch (Throwable $e) { /* Keep dashboard available if question storage fails. */
 <header class="top"><div><p class="eyebrow">Администрирование</p><h1>Центр управления</h1><p class="muted">Серверные настройки игры и защита честных результатов.</p></div>
 <span class="chip">🔒 Защищённый вход</span></header>
 <div class="tiles">
+<a class="tile" href="owner.php"><span class="tile-icon">👑</span><b>Мой аккаунт dagxam</b><span>Игровой профиль владельца</span><small>Защищённое создание или управление</small></a>
 <a class="tile" href="questions.php"><span class="tile-icon">📚</span><b>Банк вопросов</b><span>Добавлено: <?=$customCount?></span><small>Добавлять новые вопросы и ответы</small></a>
 <a class="tile" href="settings.php"><span class="tile-icon">⚙</span><b>Настройки</b><span>Игровые режимы, статус</span><small>Название, объявления и время игры</small></a>
 <a class="tile" href="players.php"><span class="tile-icon">🛡</span><b>Безопасность</b><span>Игроки и блокировки</span><small>Редактирование игроков, паролей и результатов</small></a>

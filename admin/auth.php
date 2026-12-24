@@ -18,7 +18,7 @@ session_start();
 $adminConfig = adminReadConfig();
 if (!adminSessionValid($adminConfig)) {
     unset($_SESSION['admin'], $_SESSION['admin_tag'], $_SESSION['admin_at']);
-    header('Location: reset.php',true,302); exit;
+    header('Location: '.(basename($_SERVER['SCRIPT_NAME']??'')==='owner.php'?'reset.php?owner=1':'reset.php'),true,302); exit;
 }
 $_SESSION['admin_at'] = time();
 if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(24));
