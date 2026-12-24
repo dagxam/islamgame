@@ -93,7 +93,8 @@
                 <input id="register-username" type="text" name="username" minlength="4" maxlength="20"
                     pattern="[A-Za-z][A-Za-z0-9_]{3,19}" autocomplete="username" autocapitalize="none"
                     spellcheck="false" placeholder="Например: player_2026" required>
-                <label class="field-label" for="register-password">Пароль</label>
+                <p id="register-owner-hint" class="register-hint" hidden>Логин dagxam защищён. Подтверди право владельца паролем админки, затем создай игровой аккаунт и выбери аватар.</p>
+                <label class="field-label" id="register-password-label" for="register-password">Пароль</label>
                 <input id="register-password" type="password" name="password" minlength="6" maxlength="72"
                     autocomplete="new-password" placeholder="От 6 символов" required>
                 <fieldset class="register-avatar-picker"><legend>Выбери аватар</legend>

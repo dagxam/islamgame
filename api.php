@@ -5,6 +5,7 @@ require_once __DIR__ . '/server/anti-cheat.php';
 require_once __DIR__ . '/server/question-bank.php';
 require_once __DIR__ . '/server/account-rules.php';
 require_once __DIR__ . '/server/avatar-rules.php';
+require_once __DIR__ . '/server/player-session.php';
 
 // Server-authoritative quiz API. Public clients cannot submit scores or edit rankings.
 ini_set('display_errors', '0');
@@ -14,7 +15,6 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 
 const STATE_DIR = __DIR__ . '/data/private';
-const COOKIE_NAME = 'islamquiz_player_v2';
 const STATE_GUARD = "<?php http_response_code(404); exit; ?>\n";
 
 function fail(int $status, string $message): never {
@@ -132,49 +132,9 @@ function readState(callable $fn): mixed {
         flock($lock,LOCK_UN);fclose($lock);
     }
 }
-function cookiePlayer(array $state): ?string {
-    $value = $_COOKIE[COOKIE_NAME] ?? '';
-    if (!is_string($value) || !preg_match('/^([a-f0-9]{24})\.([a-f0-9]{64})$/D', $value, $m)) return null;
-    $id = $m[1];
-    if (!isset($state['players'][$id]) || !is_array($state['players'][$id])) return null;
-    $digest = hash('sha256', $m[2]);
-    $legacy = $state['players'][$id]['secretHash'] ?? null;
-    if (is_string($legacy) && hash_equals($legacy, $digest)) return $id;
-    $devices = $state['players'][$id]['devices'] ?? [];
-    return is_array($devices) && isset($devices[$digest]) ? $id : null;
-}
-function requirePlayer(array $state): string {
-    return cookiePlayer($state) ?? fail(401, 'Зарегистрируйтесь снова');
-}
-function makeCookie(string $id, string $secret): void {
-    $host = strtolower(explode(':', $_SERVER['HTTP_HOST'] ?? '')[0]);
-    $secure = !in_array($host, ['localhost', '127.0.0.1'], true);
-    setcookie(COOKIE_NAME, $id . '.' . $secret, [
-        'expires' => time() + 180 * 86400, 'path' => '/', 'secure' => $secure,
-        'httponly' => true, 'samesite' => 'Strict'
-    ]);
-}
+function requirePlayer(array $state): string { return cookiePlayer($state) ?? fail(401, 'Зарегистрируйтесь снова'); }
 function validUsername(string $username): bool { return quizValidUsername($username); }
 function validPassword(string $password): bool { return quizValidPlayerPassword($password); }
-function issueDeviceCookie(array &$player, string $pid): void {
-    $secret = bin2hex(random_bytes(32));
-    $digest = hash('sha256', $secret);
-    $devices = $player['devices'] ?? [];
-    if (!is_array($devices)) $devices = [];
-    $devices[$digest] = time();
-    arsort($devices, SORT_NUMERIC);
-    $player['devices'] = array_slice($devices, 0, 8, true);
-    makeCookie($pid, $secret);
-}
-function revokeDeviceCookie(array &$player): void {
-    $value = $_COOKIE[COOKIE_NAME] ?? '';
-    if (!is_string($value) || !preg_match('/^[a-f0-9]{24}\\.([a-f0-9]{64})$/D',$value,$m)) return;
-    $digest = hash('sha256',$m[1]);
-    if (isset($player['devices'][$digest])) unset($player['devices'][$digest]);
-    if (is_string($player['secretHash'] ?? null) && hash_equals($player['secretHash'],$digest)) {
-        $player['secretHash'] = null;
-    }
-}
 function normalizeName(string $name): string {
     return function_exists('mb_strtolower') ? mb_strtolower($name, 'UTF-8') : strtolower($name);
 }
@@ -323,16 +283,29 @@ if ($method === 'GET') {
             return publicLeaderboard($s);
         }));
     }
-    if ($action === 'profile') respond(readState(static function (array $s) {
-        $id = cookiePlayer($s);
-        if ($id !== null) quizCheckBan($s,$id);
-        return ['profile' => $id ? [
-            'name' => $s['players'][$id]['name'],
-            'avatar' => $s['players'][$id]['avatar'],
-            'username' => $s['players'][$id]['username'] ?? null,
-            'linked' => isset($s['players'][$id]['passwordHash'])
-        ] : null];
-    }));
+    if ($action === 'profile') {
+        $profile = readState(static function (array $s) {
+            $id = cookiePlayer($s);
+            if ($id !== null) quizCheckBan($s,$id);
+            return ['profile' => $id ? [
+                'name'=>$s['players'][$id]['name'], 'avatar'=>$s['players'][$id]['avatar'],
+                'username'=>$s['players'][$id]['username']??null,
+                'linked'=>isset($s['players'][$id]['passwordHash'])
+            ] : null, 'renew'=>$id!==null&&playerCookieRenewalNeeded($s['players'][$id])];
+        });
+        if ($profile['renew']) {
+            $fresh=withState(static function (&$s) {
+                $id=cookiePlayer($s);
+                if ($id===null||!isset($s['players'][$id]['passwordHash'])) return null;
+                quizCheckBan($s,$id);
+                if (!playerCookieRenewalNeeded($s['players'][$id])) return null;
+                $secret=renewPlayerDevice($s['players'][$id]);
+                return $secret===null?null:[$id,$secret];
+            });
+            if ($fresh!==null) makeCookie($fresh[0],$fresh[1]);
+        }
+        respond(['profile'=>$profile['profile']]);
+    }
     fail(404, 'Действие не найдено');
 }
 if ($method !== 'POST') fail(405, 'Метод не поддерживается');
@@ -387,13 +360,16 @@ if ($action === 'account_link') {
         if (quizUsernameConflict($s,$username,$id)) return ['status'=>'occupied'];
         $s['players'][$id]['username'] = $username;
         $s['players'][$id]['passwordHash'] = password_hash($password,PASSWORD_DEFAULT);
-        return ['status'=>'ok','profile'=>[
+        $s['players'][$id]['secretHash']=null; unset($s['players'][$id]['devices']);
+        $secret=mintDeviceSecret($s['players'][$id]);
+        return ['status'=>'ok','device'=>[$id,$secret],'profile'=>[
             'name'=>$s['players'][$id]['name'],'avatar'=>$s['players'][$id]['avatar'],
             'username'=>$username,'linked'=>true
         ]];
     });
     if ($out['status'] === 'linked') fail(409,'Этот профиль уже привязан к аккаунту');
     if ($out['status'] === 'occupied') fail(409,'Такой или похожий логин уже занят');
+    makeCookie($out['device'][0],$out['device'][1]); unset($out['device']);
     respond($out);
 }
 if ($action === 'account_login') {
@@ -421,8 +397,8 @@ if ($action === 'account_login') {
             '$2y$12$kZi4pnP7PLWozbuYkNHdUeBV7pvpeH1jkf7UCItXwDwIi5mRKXaN2');
         if (!$valid || $foundId === null) return ['status'=>'invalid'];
         if (quizActiveBan($s,$foundId)) return ['status'=>'banned'];
-        issueDeviceCookie($s['players'][$foundId],$foundId);
-        return ['status'=>'ok','profile'=>[
+        $secret=mintDeviceSecret($s['players'][$foundId]);
+        return ['status'=>'ok','device'=>[$foundId,$secret],'profile'=>[
             'name'=>$s['players'][$foundId]['name'],
             'avatar'=>$s['players'][$foundId]['avatar'],
             'username'=>$s['players'][$foundId]['username'],
@@ -431,6 +407,7 @@ if ($action === 'account_login') {
     });
     if ($out['status'] === 'invalid') fail(401,'Неверный логин или пароль');
     if ($out['status'] === 'banned') fail(403,'Профиль временно заблокирован');
+    makeCookie($out['device'][0],$out['device'][1]); unset($out['device']);
     respond($out);
 }
 if ($action === 'account_logout') {
@@ -463,7 +440,7 @@ if ($action === 'register' || $action === 'register_account') {
     if ($linked && !validUsername($username)) fail(422,'Логин: 4–20 латинских букв, цифр или _');
     if ($linked && (!is_string($password) || !validPassword($password)))
         fail(422,'Пароль: минимум 6 символов, максимум 72 байта');
-    if ($linked && quizReservedUsername($username)) fail(409,'Этот логин зарезервирован, выберите другой');
+    if ($linked && quizReservedUsername($username)) fail(409,$username==='dagxam'?'Логин dagxam защищён. Создайте аккаунт через вход администратора.':'Этот логин зарезервирован, выберите другой');
     $profile = withState(static function (&$s) use ($name, $avatar, $linked, $username, $password, $autoName, $avatarChosen) {
         rateCheck($s, 'register', 60, 3600);
         $existingId = cookiePlayer($s);
@@ -489,23 +466,28 @@ if ($action === 'register' || $action === 'register_account') {
                 while ($nameTaken($name)) $name = substr($username,0,6).'_'.bin2hex(random_bytes(4));
             }
         } elseif ($nameTaken($name)) fail(409, 'Это имя уже занято');
+        $device=null;
         if ($existingId !== null) {
             $s['players'][$existingId]['name'] = $name;
             $s['players'][$existingId]['avatar'] = $avatar;
         } else {
             $existingId = bin2hex(random_bytes(12));
-            $secret = bin2hex(random_bytes(32));
-            $s['players'][$existingId] = ['name' => $name, 'avatar' => $avatar, 'secretHash' => hash('sha256', $secret)];
-            makeCookie($existingId, $secret);
+            $secret=bin2hex(random_bytes(32));
+            $s['players'][$existingId] = ['name'=>$name,'avatar'=>$avatar,'secretHash'=>hash('sha256',$secret)];
+            $device=[$existingId,$secret];
         }
         if ($linked) {
             $s['players'][$existingId]['username'] = $username;
             $s['players'][$existingId]['passwordHash'] = password_hash($password, PASSWORD_DEFAULT);
+            $s['players'][$existingId]['secretHash']=null;
+            unset($s['players'][$existingId]['devices']);
+            $device=[$existingId,mintDeviceSecret($s['players'][$existingId])];
         }
-        return ['name'=>$name, 'avatar'=>$avatar, 'linked'=>$linked,
-            'username'=>$linked ? $username : null];
+        return ['profile'=>['name'=>$name,'avatar'=>$avatar,'linked'=>$linked,'username'=>$linked?$username:null],
+            'device'=>$device];
     });
-    respond(['profile' => $profile]);
+    if ($profile['device']!==null) makeCookie($profile['device'][0],$profile['device'][1]);
+    respond(['profile'=>$profile['profile']]);
 }
 if ($action === 'start') {
     $settings = quizLoadConfig();
