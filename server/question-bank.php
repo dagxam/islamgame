@@ -22,7 +22,9 @@ function quizCustomQuestions(): array {
     return $items;
 }
 function quizQuestionLength(string $value): int {
-    return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
+    if (function_exists('mb_strlen')) return mb_strlen($value, 'UTF-8');
+    $count = preg_match_all('/./us', $value);
+    return $count === false ? strlen($value) : $count;
 }
 function quizAddQuestion(string $question, array $answers, int $correct): int {
     $question = trim($question);

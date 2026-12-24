@@ -63,5 +63,7 @@ function quizSaveConfig(array $input): void {
     } finally { flock($lock, LOCK_UN); fclose($lock); }
 }
 function mbSafeLength(string $value): int {
-    return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
+    if (function_exists('mb_strlen')) return mb_strlen($value, 'UTF-8');
+    $count = preg_match_all('/./us', $value);
+    return $count === false ? strlen($value) : $count;
 }
