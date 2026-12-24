@@ -4,6 +4,13 @@ on:
     branches: [main]
     paths:
       - 'js/accounts.js'
+      - 'js/game-config.js'
+      - 'js/menu.js'
+      - 'js/game.js'
+      - 'admin/**'
+      - 'server/game-config.php'
+      - 'server/question-bank.php'
+      - 'tests/admin-integration.mjs'
       - 'index.html'
       - 'css/style.css'
       - 'tests/account-ui.mjs'
@@ -41,6 +48,10 @@ jobs:
         env:
           QUIZ_TEST_LOCAL_ONLY: "1"
         run: node tests/sunrise-design.mjs
+      - name: Verify the owner-only administration workflow and live game settings
+        env:
+          QUIZ_TEST_LOCAL_ONLY: "1"
+        run: node tests/admin-integration.mjs
       - name: Debug local errors on failure
         if: failure()
         run: tail -n 55 /tmp/account-ui.log

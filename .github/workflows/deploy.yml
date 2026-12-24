@@ -52,8 +52,12 @@ jobs:
           from pathlib import Path
           import json,os,re,datetime
           build=os.environ['GITHUB_SHA'][:12]
+          version=json.loads(Path('mobile/package.json').read_text())['version']
+          assert re.fullmatch(r'\d+\.\d+\.\d+', version)
+          
           html=Path('index.html')
           markup=html.read_text()
+          assert f'<meta name="quiz-version" content="{version}">' in markup, 'Version must match mobile/package.json'
           assert '<meta name="quiz-build" content="development">' in markup
           markup=markup.replace('<meta name="quiz-build" content="development">',
                                 f'<meta name="quiz-build" content="{build}">')
@@ -80,11 +84,12 @@ jobs:
           text=text.replace("'./js/bootstrap.js?v=bootstrap-version-placeholder'",
                             f"'./js/bootstrap.{build}.js'")
           # Imported modules are already included in the single bundled asset.
-          text=re.sub(r"(?m)^\s*'\./js/(?:menu|settings_new|game|leaderboard_new|updates|api-client)\.js',?\n", '', text)
+          text=re.sub(r"(?m)^\s*'\./js/(?:menu|settings_new|game|game-config|avatars|accounts|leaderboard_new|updates|api-client)\.js',?\n", '', text)
           assert f"./js/game.bundle.{build}.js" in text
           worker.write_text(text)
           Path('version.json').write_text(json.dumps({
             'build':build,
+            'version':version,
             'publishedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),
             'platform':'web'
           })+'\n')
