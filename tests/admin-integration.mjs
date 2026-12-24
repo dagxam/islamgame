@@ -64,7 +64,8 @@ for(const [name,type] of engines){
   await game.getByRole('button',{name:'Войти',exact:true}).click();
   await game.locator('h1',{hasText:'Центр управления'}).waitFor();
   await game.evaluate(()=>document.fonts.ready);
-  assert(await game.evaluate(()=>document.fonts.check('400 18px "Khaib Arabic"','ИСЛАМ КВИЗ')));
+  assert(await game.evaluate(()=>document.fonts.check('700 18px "Khaib Logo Serif"','ВОПРОСЫ ПРО ИСЛАМ')&&getComputedStyle(document.querySelector('.brand strong')).fontFamily.includes('Khaib Logo Serif')));
+  assert(await game.locator('.brand img').evaluate(img=>img.complete&&img.naturalWidth>0),'Admin logo must load');
   assert(await game.evaluate(()=>document.fonts.check('500 16px "Quiz Golos"','Настройки')));
   assert.equal(await game.locator('html').getAttribute('data-theme'),'light');
   await game.getByRole('button',{name:'Тёмная тема'}).click(); assert.equal(await game.locator('html').getAttribute('data-theme'),'dark');

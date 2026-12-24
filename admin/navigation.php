@@ -11,7 +11,7 @@ $items = [
 ?>
 <aside class="sidebar">
 <div class="admin-sidebar-header">
-  <a class="brand" href="index.php"><img src="../assets/images/icon-192.png" width="48" height="48" alt=""><div><strong>Ислам Квиз</strong><small>Панель управления</small></div></a>
+  <a class="brand" href="index.php"><img src="../assets/images/apple-touch-icon.png" width="48" height="48" alt=""><div><strong><span>ВОПРОСЫ</span> <span class="brand-word-pro">ПРО</span> <span>ИСЛАМ</span></strong><small>Панель управления</small></div></a>
   <div class="admin-header-actions">
     <button class="admin-theme-toggle" type="button" aria-label="Сменить тему" hidden>☀</button>
     <form class="nav-logout" method="post" action="reset.php"><input type="hidden" name="csrf" value="<?=htmlspecialchars($_SESSION['csrf'],ENT_QUOTES,'UTF-8')?>"><button type="submit" name="logout" value="1" aria-label="Выйти из админки">Выйти</button></form>

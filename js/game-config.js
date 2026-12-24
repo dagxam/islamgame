@@ -18,7 +18,23 @@ function renderConfig(conf) {
     const title = String(conf.title || 'Вопросы про Ислам');
     document.title = title;
     const heading = document.getElementById('game-brand-title');
-    if (heading) heading.textContent = (title === 'Вопросы про Ислам' || title.trim().toLocaleLowerCase('ru-RU') === 'ислам квиз') ? 'Ислам Квиз' : title;
+    if (heading) {
+        const useWordmark = ['вопросы про ислам', 'ислам квиз'].includes(title.trim().toLocaleLowerCase('ru-RU'));
+        if (useWordmark) {
+            if (!heading.classList.contains('brand-logo-wordmark') || heading.textContent !== 'ВОПРОСЫ ПРО ИСЛАМ') {
+                const words = ['ВОПРОСЫ', 'ПРО', 'ИСЛАМ'].map((word, index) => {
+                    const span = document.createElement('span');
+                    span.textContent = word;
+                    if (index === 1) span.className = 'brand-word-pro';
+                    return span;
+                });
+                heading.replaceChildren(words[0], ' ', words[1], ' ', words[2]);
+            }
+        } else if (heading.textContent !== title || heading.classList.contains('brand-logo-wordmark')) {
+            heading.textContent = title;
+        }
+        heading.classList.toggle('brand-logo-wordmark', useWordmark);
+    }
     updatePlayButton();
 
     const board = document.getElementById('btn-leaderboard');
