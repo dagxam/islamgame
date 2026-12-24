@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark">
+<html lang="ru" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,17 +9,23 @@
 
     <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Ислам Квиз">
-    <meta name="theme-color" content="#070b0a">
+    <meta name="theme-color" content="#12352c">
     <meta name="quiz-build" content="development">
     <link rel="manifest" href="manifest.json">
 
     <!-- Принудительно сбрасываем кэш стилей (v=999) -->
     <link rel="stylesheet" href="css/style.css?v=1300">
 </head>
-<body>
-    <div id="notification-container"></div>
+<body data-screen="screen-loading">
+    <header class="sunrise-topbar" aria-label="Ислам Квиз">
+        <div class="sunrise-bar-inner"><img src="assets/images/apple-touch-icon.png" alt="" width="42" height="42" decoding="async">
+            <div class="sunrise-brand"><strong>ИСЛАМ КВИЗ</strong><small>ИГРА · ЗНАНИЕ · ВЕРА</small></div>
+            <span class="sunrise-emblem" aria-hidden="true"><svg class="bar-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 2.4A9.8 9.8 0 1 0 21.2 15 8.3 8.3 0 0 1 15 2.4Z"/><path d="m19 4 .8 2.4 2.5.1-2 1.5.7 2.4-2-1.4-2 1.4.7-2.4-2-1.5 2.5-.1Z"/></svg></span>
+        </div>
+    </header>
+    <div id="notification-container" role="status" aria-live="polite"></div>
 
     <section id="screen-loading" class="screen active" aria-label="Загрузка игры">
         <div class="loading-content">
@@ -40,11 +46,14 @@
                 <img src="assets/images/main-logo.webp" alt="Вопросы про Ислам" class="main-logo-img" fetchpriority="high" decoding="async">
             </div>
             <div class="menu-buttons menu-compact">
-                <div id="menu-profile-label" class="menu-profile-label" hidden></div>
-                <button id="btn-play" class="btn primary menu-main-play">▶ Играть</button>
-                <div class="menu-tools" aria-label="Разделы игры">
-                    <button id="btn-settings" type="button" class="menu-icon-button" aria-label="Настройки" title="Настройки"><span aria-hidden="true">⚙</span><small>Настройки</small></button>
-                    <button id="btn-leaderboard" type="button" class="menu-icon-button" aria-label="Зал славы" title="Зал славы"><span aria-hidden="true">🏆</span><small>Зал славы</small></button>
+                <h1 class="menu-welcome">Проверь свои знания</h1>
+                <p class="menu-tagline">Каждый ответ — шаг к знанию.</p>
+                <button id="btn-play" class="btn primary menu-main-play">Играть</button>
+                <div class="sunrise-profile-card">
+                    <p class="eyebrow-intro">ТВОЙ ПРОФИЛЬ</p>
+                    <div class="sunrise-profile-row"><svg class="bar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8a4 4 0 1 0 0 8 M4 21V18Q4 13 12 13T20 18V21Z"/></svg><span id="menu-profile-label" class="menu-profile-label">Гость</span></div>
+                    <p id="menu-profile-hint" class="menu-tagline">Войди, чтобы сохранять рекорды</p>
+                    <button id="btn-menu-account" type="button" class="sunrise-account-link">Войти / Создать аккаунт <span aria-hidden="true">›</span></button>
                 </div>
             </div>
             <p id="public-announcement" class="public-announcement" hidden></p>
@@ -57,7 +66,7 @@
     <!-- Единый экран входа, регистрации и гостевой игры -->
     <section id="screen-login" class="screen hidden">
         <div class="container window account-window">
-            <div class="account-emblem" aria-hidden="true">☪</div>
+            <div class="account-emblem" aria-hidden="true"><svg class="bar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8a4 4 0 1 0 0 8 M4 21V18Q4 13 12 13T20 18V21Z"/></svg></div>
             <p class="eyebrow-intro">ИСЛАМ КВИЗ</p>
             <h2 id="account-entry-title">Начать игру</h2>
             <p id="account-entry-description" class="account-subtitle">Войди в аккаунт или создай новый, чтобы сохранять результаты.</p>
@@ -79,26 +88,15 @@
             </form>
 
             <form id="register-form" autocomplete="on" hidden>
-                <label class="field-label" for="input-name">Имя игрока</label>
-                <input type="text" id="input-name" name="nickname" placeholder="Как тебя зовут?"
-                    maxlength="15" minlength="1" autocomplete="nickname" autocapitalize="words" spellcheck="false" required>
-                <label class="field-label" for="register-username">Придумай логин</label>
+                <label class="field-label" for="register-username">Логин</label>
                 <input id="register-username" type="text" name="username" minlength="4" maxlength="20"
                     pattern="[A-Za-z][A-Za-z0-9_]{3,19}" autocomplete="username" autocapitalize="none"
                     spellcheck="false" placeholder="Например: player_2026" required>
-                <label class="field-label" for="register-password">Придумай пароль</label>
+                <label class="field-label" for="register-password">Пароль</label>
                 <input id="register-password" type="password" name="password" minlength="6" maxlength="72"
                     autocomplete="new-password" placeholder="От 6 символов" required>
-                <div class="account-avatar-heading">Выбери иконку игрока</div>
-                <div class="avatar-grid" id="register-avatars" role="group" aria-label="Иконка игрока">
-                    <button type="button" class="avatar-item selected" data-avatar="🌙" aria-label="Луна" aria-pressed="true">🌙</button>
-                    <button type="button" class="avatar-item" data-avatar="🕌" aria-label="Мечеть" aria-pressed="false">🕌</button>
-                    <button type="button" class="avatar-item" data-avatar="🕋" aria-label="Кааба" aria-pressed="false">🕋</button>
-                    <button type="button" class="avatar-item" data-avatar="📖" aria-label="Книга" aria-pressed="false">📖</button>
-                    <button type="button" class="avatar-item" data-avatar="📿" aria-label="Чётки" aria-pressed="false">📿</button>
-                    <button type="button" class="avatar-item" data-avatar="🌟" aria-label="Звезда" aria-pressed="false">🌟</button>
-                </div>
-                <button id="btn-save-name" type="submit" class="btn primary account-main-action">Создать и играть</button>
+                <p class="register-hint">Логин будет показан в Зале славы. Иконку можно изменить в настройках.</p>
+                <button id="btn-save-name" type="submit" class="btn primary account-main-action">Создать аккаунт и играть</button>
             </form>
 
             <div id="account-guest-section" class="account-guest-section">
@@ -114,7 +112,7 @@
     <section id="screen-settings" class="screen hidden">
         <div class="container window" style="max-height: 95vh; overflow-y: auto;">
             <div class="settings-title-row">
-                <h2>⚙ Настройки</h2>
+                <h2><svg class="bar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3H14L15 6 18 7 21 10V14L18 17 15 18 14 21H10L9 18 6 17 3 14V10L6 7 9 6Z M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8"/></svg>Настройки</h2>
                 <a id="settings-admin-link" class="settings-admin-link" href="admin/" hidden>🛡 Админка</a>
             </div>
             
@@ -122,7 +120,7 @@
                 <h3>Ваш профиль</h3>
                 <div class="avatar-grid" id="settings-avatars"></div>
                 <div style="display: flex; gap: 15px; margin-top: 15px;">
-                    <input type="text" id="input-change-name" placeholder="Новое имя..." maxlength="15" style="margin: 0;">
+                    <input type="text" id="input-change-name" placeholder="Имя профиля (не логин)" maxlength="15" style="margin: 0;">
                     <button id="btn-change-name" class="btn primary" style="margin: 0; padding: 10px 20px; width: auto;">Изменить</button>
                 </div>
             </div>
@@ -195,15 +193,10 @@
 
     <!-- Игровой экран -->
     <section id="screen-game" class="screen hidden">
-        <div class="game-header" style="background: transparent; border: none; box-shadow: none; padding: 0 10px;">
-            <button id="btn-exit-game" class="btn-exit">✖ Выход</button>
-            <button id="btn-skip-question" class="btn-skip">⏭ Пропустить</button>
-        </div>
-        
-        <div class="game-header" style="margin-top: 10px;">
-            <div class="stat">Вопрос: <span id="ui-question-num">1</span></div>
-            <div class="stat">Счет: <span id="ui-score" style="color: var(--copper-light);">🌙 0</span></div>
-            <div class="timer-box">Время: ⏳ <span id="ui-timer" style="color: #e74c3c; font-weight: bold;">60</span></div>
+        <div class="game-header sunrise-stats">
+            <div class="stat"><span class="stat-label">Вопрос</span><span id="ui-question-num">1</span></div>
+            <div class="stat"><span class="stat-label">Счёт</span><span id="ui-score" style="color: var(--copper-light);">🌙 0</span></div>
+            <div class="timer-box"><span class="stat-label">Время</span><span id="ui-timer" style="color: #e74c3c; font-weight: bold;">60</span></div>
         </div>
 
         <div class="game-network" id="game-network" role="status" aria-live="polite" hidden>
@@ -213,6 +206,7 @@
         <div class="progress-bar"><div id="ui-progress"></div></div>
         
         <div class="question-container">
+            <div class="sunrise-question-kicker">ВЫБЕРИ ОТВЕТ</div>
             <h2 id="ui-question-text">Текст вопроса</h2>
             <div class="answers-grid" id="ui-answers"></div>
         </div>
@@ -241,7 +235,8 @@
     <!-- Зал Славы -->
     <section id="screen-leaderboard" class="screen hidden">
         <div class="container window" style="padding: 20px 10px;">
-            <h2>🏆 Зал Славы</h2>
+            <div class="sunrise-hall-icon"><svg class="bar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H17V11C17 16 7 16 7 11Z M7 5H3V8Q3 13 8 13 M17 5H21V8Q21 13 16 13 M12 15V20 M7 21H17"/></svg></div>
+            <h2>Зал славы</h2>
             <p class="account-help" style="text-align:center;font-size:.86rem">1 правильный ответ = 1 балл. Старые рекорды сохраняются до следующей игры в выбранном режиме.</p>
             
             <div class="tabs-container" id="leaderboard-tabs" style="margin-bottom: 15px;">
@@ -250,12 +245,13 @@
                 <button class="tab-btn" data-tab="180">3 мин</button>
             </div>
 
+            <div id="leaderboard-podium" class="sunrise-podium" hidden aria-label="Тройка лидеров"></div>
             <div class="table-container" style="border: 1px solid var(--copper); border-radius: 10px; overflow: hidden; background: rgba(0,0,0,0.4);">
                 <table id="leaderboard-table" style="width: 100%; border-collapse: collapse;">
                     <thead style="background: var(--btn-bg);">
                         <tr>
                             <th style="padding: 10px; color: var(--copper-light); text-align: center;">Место</th>
-                            <th style="padding: 10px; color: var(--copper-light); text-align: left;">Игрок</th>
+                            <th style="padding: 10px; color: var(--copper-light); text-align: left;">Логин</th>
                             <th style="padding: 10px; color: var(--copper-light); text-align: center;">Счет</th>
                         </tr>
                     </thead>
@@ -265,6 +261,18 @@
             <button class="btn btn-back primary" style="margin-top: 20px;">Назад</button>
         </div>
     </section>
+
+    <footer class="sunrise-bottombar" aria-label="Навигация игры">
+        <nav class="sunrise-nav" id="sunrise-main-nav" aria-label="Главные разделы">
+            <button type="button" class="sunrise-nav-button btn-back" id="btn-nav-home"><svg class="bar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3 21 11 M6 10V21H18V10 M10 21V15H14V21"/></svg><span>Меню</span></button>
+            <button type="button" class="sunrise-nav-button " id="btn-leaderboard"><svg class="bar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H17V11C17 16 7 16 7 11Z M7 5H3V8Q3 13 8 13 M17 5H21V8Q21 13 16 13 M12 15V20 M7 21H17"/></svg><span>Зал славы</span></button>
+            <button type="button" class="sunrise-nav-button " id="btn-settings"><svg class="bar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3H14L15 6 18 7 21 10V14L18 17 15 18 14 21H10L9 18 6 17 3 14V10L6 7 9 6Z M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8"/></svg><span>Настройки</span></button>
+        </nav>
+        <div class="sunrise-nav sunrise-game-nav" id="sunrise-game-nav" hidden>
+            <button type="button" class="sunrise-nav-button btn-exit" id="btn-exit-game"><svg class="bar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5 7 12 14 19 M7 12H21"/></svg><span>Выход</span></button>
+            <button type="button" class="sunrise-nav-button btn-skip" id="btn-skip-question"><svg class="bar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5 15 12 4 19Z M19 5V19"/></svg><span>Пропустить</span></button>
+        </div>
+    </footer>
 
     <audio id="sfx-correct" src="assets/sounds/correct.mp3" preload="none"></audio>
     <audio id="sfx-wrong" src="assets/sounds/wrong.mp3" preload="none"></audio>
