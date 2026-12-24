@@ -18,7 +18,7 @@ function renderConfig(conf) {
     const title = String(conf.title || 'Вопросы про Ислам');
     document.title = title;
     const heading = document.getElementById('game-brand-title');
-    if (heading) heading.textContent = title === 'Вопросы про Ислам' ? 'ИСЛАМ КВИЗ' : title;
+    if (heading) heading.textContent = (title === 'Вопросы про Ислам' || title.trim().toLocaleLowerCase('ru-RU') === 'ислам квиз') ? 'Ислам Квиз' : title;
     updatePlayButton();
 
     const board = document.getElementById('btn-leaderboard');
