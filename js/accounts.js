@@ -26,6 +26,7 @@ function selectAccountTab(mode, focus = false) {
   byId('account-entry-description').textContent = create
     ? 'Придумай логин и пароль. Сохраняй результаты на всех устройствах.'
     : 'Войди в свой аккаунт, чтобы продолжить игру и сохранить рейтинг.';
+  if (create) updateOwnerRegistrationMode();
   if (focus) (create ? byId('register-username') : byId('account-login-username'))?.focus();
 }
 
@@ -84,6 +85,7 @@ async function refreshAccount() {
       try {
         localStorage.setItem('quiz_playerName', result.profile.name);
         localStorage.setItem('quiz_playerAvatar', result.profile.avatar);
+        if (result.profile.linked && result.profile.username) localStorage.setItem('quiz_account_username',result.profile.username);
       } catch {}
     }
     renderAccount(result.profile);
@@ -154,6 +156,20 @@ function initAvatarPicker() {
   });
 }
 
+function updateOwnerRegistrationMode() {
+  const owner=byId('register-username')?.value.trim().toLowerCase()==='dagxam';
+  const pass=byId('register-password');
+  const label=byId('register-password-label');
+  const hint=byId('register-owner-hint');
+  const picker=document.querySelector('#register-form .register-avatar-picker');
+  const normalHint=document.querySelector('#register-form .register-hint:not(#register-owner-hint)');
+  if (!pass || !label || !hint || !picker || !normalHint) return;
+  label.hidden=owner;pass.hidden=owner;pass.disabled=owner;pass.required=!owner;
+  if(owner)pass.value='';
+  picker.hidden=owner;normalHint.hidden=owner;hint.hidden=!owner;
+  byId('btn-save-name').textContent=owner?'Подтвердить администратора':'Создать аккаунт и играть';
+}
+
 function makeGuestName() {
   // Guest names must be unique server-side; random suffix avoids a shared "Гость" collision.
   const random = new Uint32Array(1);
@@ -180,8 +196,12 @@ export function initAccounts() {
   });
 
   initAvatarPicker();
+  byId('register-username')?.addEventListener('input',updateOwnerRegistrationMode);
   byId('register-form')?.addEventListener('submit', async event => {
     event.preventDefault();
+    if (byId('register-username').value.trim().toLowerCase()==='dagxam') {
+      window.location.assign('admin/owner.php'); return;
+    }
     const button = byId('btn-save-name');
     button.disabled = true;
     try {
