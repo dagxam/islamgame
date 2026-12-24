@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Ислам Квиз">
-    <meta name="theme-color" content="#12352c">
+    <meta name="theme-color" content="#0b2b23">
     <meta name="quiz-build" content="development">
     <link rel="manifest" href="manifest.json">
 
@@ -20,7 +20,7 @@
 </head>
 <body data-screen="screen-loading">
     <header class="sunrise-topbar" aria-label="Ислам Квиз">
-        <div class="sunrise-bar-inner"><img src="assets/images/apple-touch-icon.png" alt="" width="42" height="42" decoding="async">
+        <div class="sunrise-bar-inner"><img src="assets/images/apple-touch-icon.png" alt="Вопросы про Ислам" class="main-logo-img" width="42" height="42" decoding="async">
             <div class="sunrise-brand"><strong>ИСЛАМ КВИЗ</strong><small>ИГРА · ЗНАНИЕ · ВЕРА</small></div>
             <span class="sunrise-emblem" aria-hidden="true"><svg class="bar-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 2.4A9.8 9.8 0 1 0 21.2 15 8.3 8.3 0 0 1 15 2.4Z"/><path d="m19 4 .8 2.4 2.5.1-2 1.5.7 2.4-2-1.4-2 1.4.7-2.4-2-1.5 2.5-.1Z"/></svg></span>
         </div>
@@ -42,8 +42,8 @@
     <!-- Главное меню -->
     <section id="screen-menu" class="screen hidden">
         <div class="container">
-            <div class="logo-container">
-                <img src="assets/images/main-logo.webp" alt="Вопросы про Ислам" class="main-logo-img" fetchpriority="high" decoding="async">
+            <div class="premium-hero-art">
+                <img class="premium-hero-logo" src="assets/images/main-logo.webp" alt="Вопросы про Ислам" fetchpriority="high" decoding="async" width="900" height="900">
             </div>
             <div class="menu-buttons menu-compact">
                 <h1 class="menu-welcome">Проверь свои знания</h1>
@@ -53,7 +53,7 @@
                     <p class="eyebrow-intro">ТВОЙ ПРОФИЛЬ</p>
                     <div class="sunrise-profile-row"><svg class="bar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8a4 4 0 1 0 0 8 M4 21V18Q4 13 12 13T20 18V21Z"/></svg><span id="menu-profile-label" class="menu-profile-label">Гость</span></div>
                     <p id="menu-profile-hint" class="menu-tagline">Войди, чтобы сохранять рекорды</p>
-                    <button id="btn-menu-account" type="button" class="sunrise-account-link">Войти / Создать аккаунт <span aria-hidden="true">›</span></button>
+                    <button id="btn-menu-account" type="button" class="sunrise-account-link" aria-label="Войти или создать аккаунт">Войти <span aria-hidden="true">›</span></button>
                 </div>
             </div>
             <p id="public-announcement" class="public-announcement" hidden></p>
@@ -206,6 +206,7 @@
         <div class="progress-bar"><div id="ui-progress"></div></div>
         
         <div class="question-container">
+            <div class="premium-question-emblem" aria-hidden="true"><svg viewBox="0 0 42 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 5C16 1 9 2 3 5L3 25C10 22 17 23 21 29C25 23 32 22 39 25V5C33 2 26 1 21 5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M21 5V29M8 9C12 8 15 9 17 10M8 14C12 13 15 14 17 15M25 10C28 8 31 8 34 9M25 15C28 13 31 13 34 14" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></div>
             <div class="sunrise-question-kicker">ВЫБЕРИ ОТВЕТ</div>
             <h2 id="ui-question-text">Текст вопроса</h2>
             <div class="answers-grid" id="ui-answers"></div>
