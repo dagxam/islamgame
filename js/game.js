@@ -1,5 +1,6 @@
 import { showScreen, showNotification } from './app.js';
 import { playSound, getSettings } from './settings_new.js';
+import { refreshGameConfig } from './game-config.js';
 import { api } from './api-client.js';
 
 let session = null;
@@ -73,10 +74,13 @@ export async function startGame(name) {
     stopGame();
     const mine = generation;
     playerName = name;
-    maxTime = getSettings().timeMode;
     showScreen('screen-loading');
-    const startedAt = performance.now();
     try {
+        const conf = await refreshGameConfig(8000);
+        if (mine !== generation) return;
+        if (conf?.enabled === false) throw new Error('Новые игры временно приостановлены');
+        maxTime = getSettings().timeMode;
+        const startedAt = performance.now();
         const data = await api('start', { timeMode: maxTime });
         if (mine !== generation) return;
         session = data.session;

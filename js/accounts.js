@@ -1,9 +1,12 @@
 import { api } from './api-client.js';
 import { showScreen, showNotification } from './app.js';
 import { startGame } from './game.js';
+import { setAvatar } from './avatars.js';
 
 const byId = id => document.getElementById(id);
 let autoPlayAfterLogin = false;
+let profileRevision = 0;
+let selectedAvatar = 'logo';
 
 // Do not expose account existence via a public username lookup.
 // The player chooses between Login and Create account on one screen.
@@ -35,35 +38,33 @@ function showLogin(autoPlay = false) {
   byId('btn-account-login').textContent = autoPlay ? 'Войти и играть' : 'Войти';
   byId('account-login-password').value = '';
   byId('register-password').value = '';
+  chooseAvatar('logo');
   selectAccountTab('login');
   showScreen('screen-login');
 }
 
 function renderAccount(profile) {
   const linked = !!profile?.linked;
-  const guest = !!profile && !linked;
-  const status = byId('account-profile-status');
-  if (status) status.textContent = linked
-    ? 'Логин: '+profile.username
-    : guest ? 'Гостевой профиль: '+profile.name+' (в рейтинге не участвует)'
-    : 'Играй как гость или создай аккаунт для участия в Зале славы.';
-  byId('account-bind-block').hidden = !guest;
-  byId('account-linked-block').hidden = !linked;
   byId('menu-logout-block').hidden = !linked;
-  // This is a navigation shortcut only, not a grant of administrator rights.
-  // The /admin/ endpoint requires its own authenticated admin session.
+  // Visibility is based only on the latest verified profile, not a local login string.
   byId('settings-admin-link').hidden = !(linked && profile.username === 'dagxam');
-  byId('btn-settings-login').hidden = linked;
   const badge = byId('menu-profile-label');
   if (badge) {
     badge.hidden = false;
-    badge.textContent = linked ? profile.avatar+' '+profile.username : 'Гость';
+    badge.replaceChildren();
+    if (linked) {
+      const avatar = document.createElement('span');
+      avatar.className = 'menu-account-avatar';
+      setAvatar(avatar,profile.avatar);
+      badge.append(avatar, document.createTextNode(' '+profile.username));
+    } else badge.textContent = 'Гость';
     byId('menu-profile-hint').textContent = linked ? 'Рекорды сохраняются на сервере' : 'Войди, чтобы сохранять рекорды';
     byId('btn-menu-account').hidden = linked;
   }
 }
 
 function saveProfile(profile) {
+  ++profileRevision; // Older background reads cannot replace this verified mutation.
   try {
     localStorage.setItem('quiz_playerName', profile.name);
     localStorage.setItem('quiz_playerAvatar', profile.avatar);
@@ -75,8 +76,10 @@ function saveProfile(profile) {
 }
 
 async function refreshAccount() {
+  const revision = ++profileRevision;
   try {
     const result = await api('profile');
+    if (revision !== profileRevision) return null;
     if (result.profile) {
       try {
         localStorage.setItem('quiz_playerName', result.profile.name);
@@ -86,10 +89,69 @@ async function refreshAccount() {
     renderAccount(result.profile);
     return result.profile;
   } catch {
-    const target = byId('account-profile-status');
-    if (target) target.textContent = 'Не удалось проверить профиль. Проверьте подключение к интернету.';
+    if (revision !== profileRevision) return null;
+    // Never leave an owner shortcut visible after the server cannot verify the account.
+    byId('settings-admin-link').hidden = true;
     return null;
   }
+}
+
+function chooseAvatar(value) {
+  selectedAvatar = value;
+  document.querySelectorAll('#register-avatar-options [data-avatar]').forEach(button => {
+    const chosen = button.dataset.avatar === value;
+    button.classList.toggle('selected',chosen);
+    button.setAttribute('aria-pressed',String(chosen));
+  });
+  const custom = byId('register-avatar-custom');
+  if (custom) custom.classList.toggle('selected',value.startsWith('data:image/jpeg;base64,'));
+  const preview=byId('register-avatar-preview');
+  if (preview) {
+    if (value.startsWith('data:image/jpeg;base64,')) setAvatar(preview,value);
+    else preview.textContent='＋';
+  }
+}
+function initAvatarPicker() {
+  const options = [...document.querySelectorAll('#register-avatar-options [data-avatar]')];
+  for (const button of options) button.addEventListener('click',()=>chooseAvatar(button.dataset.avatar));
+  byId('register-avatar-random')?.addEventListener('click',()=>{
+    const picks=options.filter(button=>button.dataset.avatar!=='logo');
+    const card=picks[Math.floor(Math.random()*picks.length)];
+    if(card)chooseAvatar(card.dataset.avatar);
+  });
+  const file=byId('register-avatar-file');
+  const custom=byId('register-avatar-custom');
+  custom?.addEventListener('click',()=>{ if(file){file.value='';file.click();} });
+  file?.addEventListener('change',async()=>{
+    const selected=file.files?.[0];
+    if(!selected)return;
+    const submit=byId('btn-save-name');
+    if(submit)submit.disabled=true;
+    try {
+      if(!['image/jpeg','image/png','image/webp'].includes(selected.type)||selected.size>8*1024*1024)
+        throw new Error('Выберите JPG, PNG или WebP до 8 МБ.');
+      const original=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(selected);
+      });
+      const picture=await new Promise((resolve,reject)=>{
+        const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=original;
+      });
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+      const ctx=canvas.getContext('2d');const size=Math.min(picture.naturalWidth,picture.naturalHeight);
+      if(!ctx||!size)throw new Error('Не удалось прочитать картинку.');
+      ctx.fillStyle='#15372a';ctx.fillRect(0,0,128,128);
+      ctx.drawImage(picture,(picture.naturalWidth-size)/2,(picture.naturalHeight-size)/2,size,size,0,0,128,128);
+      let value;
+      for(const quality of [.84,.70,.55,.42,.3]) {
+        value=canvas.toDataURL('image/jpeg',quality);
+        if(value.length<=12000)break;
+      }
+      if(!value?.startsWith('data:image/jpeg;base64,')||value.length>12000)
+        throw new Error('Не удалось подготовить аватар.');
+      chooseAvatar(value);
+    } catch(error) { showNotification(error?.message||'Не удалось открыть картинку.'); }
+    finally { if(submit)submit.disabled=false; }
+  });
 }
 
 function makeGuestName() {
@@ -106,13 +168,18 @@ export function initAccounts() {
   byId('account-tab-login')?.addEventListener('click', () => selectAccountTab('login', true));
   byId('account-tab-create')?.addEventListener('click', () => selectAccountTab('create', true));
   byId('btn-menu-account')?.addEventListener('click', () => showLogin(false));
-  byId('btn-settings-login')?.addEventListener('click', () => showLogin(false));
-  window.addEventListener('openSettings', refreshAccount);
+  // A rename or account revocation in the administration panel also reaches
+  // a currently open player menu/settings screen.
+  document.addEventListener('quiz:config-changed', () => {
+    if (document.body.dataset.screen === 'screen-menu' || document.body.dataset.screen === 'screen-settings')
+      refreshAccount();
+  });
   document.addEventListener('quiz:screen', event => {
     if (event.detail?.id === 'screen-settings' || event.detail?.id === 'screen-menu')
       refreshAccount();
   });
 
+  initAvatarPicker();
   byId('register-form')?.addEventListener('submit', async event => {
     event.preventDefault();
     const button = byId('btn-save-name');
@@ -120,12 +187,14 @@ export function initAccounts() {
     try {
       const data = {
         username: byId('register-username').value.trim().toLowerCase(),
-        password: byId('register-password').value
+        password: byId('register-password').value,
+        avatar: selectedAvatar
       };
       const response = await api('register_account', data);
       byId('register-password').value = '';
       saveProfile(response.profile);
-      await startGame(response.profile.name);
+      if (autoPlayAfterLogin) await startGame(response.profile.name);
+      else { showScreen('screen-menu'); showNotification('Аккаунт создан.'); }
     } catch (error) { showNotification(error.message); }
     finally { button.disabled = false; }
   });
@@ -149,21 +218,6 @@ export function initAccounts() {
       }
       saveProfile(profile);
       await startGame(profile.name);
-    } catch (error) { showNotification(error.message); }
-    finally { button.disabled = false; }
-  });
-
-  byId('account-bind-form')?.addEventListener('submit', async event => {
-    event.preventDefault();
-    const button = byId('btn-account-bind');
-    button.disabled = true;
-    try {
-      const username = byId('account-bind-username').value.trim().toLowerCase();
-      const password = byId('account-bind-password').value;
-      const result = await api('account_link', {username, password});
-      byId('account-bind-password').value = '';
-      saveProfile(result.profile);
-      showNotification('Профиль сохранён. Используйте этот логин для входа с другого устройства.');
     } catch (error) { showNotification(error.message); }
     finally { button.disabled = false; }
   });
@@ -200,6 +254,7 @@ export function initAccounts() {
         localStorage.removeItem('quiz_playerName');
         localStorage.removeItem('quiz_playerAvatar');
       } catch {}
+      ++profileRevision;
       renderAccount(null);
       showNotification('Вы вышли из аккаунта. Рейтинг на сервере сохранён.');
       showScreen('screen-menu');
