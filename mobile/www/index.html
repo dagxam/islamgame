@@ -1,26 +1,32 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#12352c">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://game.khaib.ru; script-src 'unsafe-inline'; style-src 'unsafe-inline';">
 <title>Ислам Квиз — подключение</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}
+:root{color-scheme:light}*{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;
- background:radial-gradient(circle at 50% 20%,#19332b,#070b0a 72%);color:#f5e2c6;
- font:16px/1.55 system-ui,-apple-system,'Segoe UI',sans-serif;padding:24px}
-main{width:min(100%,430px);text-align:center;padding:32px 23px;border-radius:24px;
- background:linear-gradient(160deg,#132820,#0b1814);border:1px solid #6f583b;
- box-shadow:0 22px 55px #0005}.symbol{font-size:54px}
-h1{font:700 2rem Georgia,serif;letter-spacing:.04em;margin:12px 0 10px;color:#f1c492}
-p{margin:12px 0 20px;color:#d5d6cd}.status{padding:14px;border:1px solid #566f60;
- background:#172a22;border-radius:13px;min-height:74px}
-button{display:block;width:100%;min-height:48px;border:0;border-radius:12px;
- background:#dba572;color:#102019;font:750 1rem system-ui;padding:12px;cursor:pointer;margin-top:20px}
-button:disabled{opacity:.62}small{display:block;color:#b0bfb2;margin-top:17px}
-:focus-visible{outline:3px solid #ffcc91;outline-offset:3px}
+ background:radial-gradient(ellipse at 50% 20%,#fff7e8,#f4ead6 60%,#e9dcc0);color:#193e32;
+ font:16px/1.55 system-ui,-apple-system,'Segoe UI',sans-serif;
+ padding:max(82px,calc(env(safe-area-inset-top,0px) + 70px)) max(18px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)) max(80px,calc(env(safe-area-inset-bottom,0px) + 60px))}
+body::before,body::after{content:"";position:fixed;left:0;right:0;height:calc(58px + env(safe-area-inset-top,0px));background:#12352c;border-bottom:1px solid #c7a778;pointer-events:none}
+body::before{top:0;background:#12352c repeating-linear-gradient(45deg,transparent 0 16px,#c7a77830 16px 18px,transparent 18px 34px)}
+body::after{bottom:0;height:calc(48px + env(safe-area-inset-bottom,0px));border-bottom:0;border-top:1px solid #c7a778;background:#12352c repeating-linear-gradient(-45deg,transparent 0 16px,#c7a77830 16px 18px,transparent 18px 34px)}
+main{width:min(100%,430px);text-align:center;padding:27px 22px;border-radius:20px;
+ background:#fff9ed;border:1px solid #c7a778;box-shadow:0 12px 32px #42321b22}
+.symbol{display:grid;place-items:center;margin:auto;width:58px;height:58px;color:#a26935}
+.symbol svg{width:50px;height:50px}
+h1{font:700 2rem Georgia,serif;letter-spacing:.025em;margin:12px 0 10px;color:#193e32}
+p{margin:12px 0 20px;color:#596b5a}.status{padding:14px;border:1px solid #c7a778;
+ background:#f4ead6;border-radius:13px;min-height:74px}
+button{display:block;width:100%;min-height:48px;border:1px solid #c7a778;border-radius:12px;
+ background:#174738;color:#fff1d8;font:750 1rem system-ui;padding:12px;cursor:pointer;margin-top:20px}
+button:disabled{opacity:.62}small{display:block;color:#596b5a;margin-top:17px}
+:focus-visible{outline:3px solid #a26935;outline-offset:3px}
 </style></head><body><main>
-<div class="symbol" aria-hidden="true">☪</div><h1>Ислам Квиз</h1>
+<div class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 2.4A9.8 9.8 0 1 0 21.2 15 8.3 8.3 0 0 1 15 2.4Z"/><path d="m19 4 .8 2.4 2.5.1-2 1.5.7 2.4-2-1.4-2 1.4.7-2.4-2-1.5 2.5-.1Z"/></svg></div><h1>Ислам Квиз</h1>
 <p>Проверяем доступ к игровому серверу. При смене VPN или мобильной сети подключение можно повторить.</p>
 <div class="status" id="status" role="status" aria-live="polite">Подключаемся…</div>
 <button id="retry" type="button">Проверить ещё раз</button>
