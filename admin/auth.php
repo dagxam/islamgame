@@ -6,7 +6,8 @@ ini_set('display_errors', '0');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store, private');
 header('X-Frame-Options: DENY');
-header("Content-Security-Policy: default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header('Referrer-Policy: same-origin');
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 $secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 if (!$secure && !in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1','::1'], true)) {
     http_response_code(403); exit('Для входа необходим HTTPS');
@@ -32,6 +33,6 @@ function adminVerifyPost(): void {
         http_response_code(403); exit('Недопустимый источник');
     }
     if (!hash_equals((string)$_SESSION['csrf'], (string)($_POST['csrf'] ?? ''))) {
-        http_response_code(403); exit('Неверный токен подтверждения');
+        http_response_code(403); exit('Сессия формы устарела. Вернитесь назад, обновите страницу и повторите действие.');
     }
 }

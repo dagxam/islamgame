@@ -1,4 +1,5 @@
 import { api } from './api-client.js';
+import { setAvatar } from './avatars.js';
 let currentTab = 60;
 let requestSequence = 0;
 
@@ -13,22 +14,24 @@ export function initLeaderboard() {
     window.addEventListener('updateLeaderboard', renderLeaderboard);
 }
 
-async function renderLeaderboard() {
+async function renderLeaderboard(event) {
+    const background = event?.detail?.background === true;
     const seq = ++requestSequence;
     const requestedTab = currentTab;
     const tbody = document.querySelector('#leaderboard-table tbody');
     const podium = document.getElementById('leaderboard-podium');
-    tbody.closest('.table-container').hidden = false;
-    podium.hidden = true;
-    podium.replaceChildren();
-    tbody.replaceChildren();
     const loading = document.createElement('tr');
     const loadingCell = document.createElement('td');
     loadingCell.colSpan = 3;
     loadingCell.textContent = 'Загрузка рейтинга...';
     loadingCell.style.cssText = 'text-align:center;padding:30px;';
     loading.appendChild(loadingCell);
-    tbody.appendChild(loading);
+    if (!background) {
+        tbody.closest('.table-container').hidden = false;
+        podium.hidden = true;
+        podium.replaceChildren();
+        tbody.replaceChildren(loading);
+    }
     let leaderboard;
     try { leaderboard = await api('leaderboard'); }
     catch (e) { if (seq === requestSequence) loadingCell.textContent = e.message; return; }
@@ -39,6 +42,9 @@ async function renderLeaderboard() {
             Number(b.games || 0) - Number(a.games || 0) ||
             String(a.name || '').localeCompare(String(b.name || ''), 'ru'))
         .slice(0, 20);
+    tbody.closest('.table-container').hidden = false;
+    podium.hidden = true;
+    podium.replaceChildren();
     tbody.replaceChildren();
     if (players.length === 0) {
         loadingCell.textContent = 'В этой категории пока пусто. Будьте первым! 🏆';
@@ -55,7 +61,7 @@ async function renderLeaderboard() {
             card.className = 'sunrise-podium-card rank-'+(index+1);
             const icon = document.createElement('span');
             icon.className = 'podium-avatar';
-            icon.textContent = typeof player.avatar === 'string' ? player.avatar : '🌙';
+            setAvatar(icon,player.avatar);
             const rank = document.createElement('span');
             rank.className = 'podium-rank';
             rank.textContent = String(index+1);
@@ -82,7 +88,7 @@ async function renderLeaderboard() {
         identity.style.cssText = 'font-weight:bold;padding:10px;';
         const avatar = document.createElement('span');
         avatar.style.cssText = 'font-size:1.6rem;margin-right:12px;';
-        avatar.textContent = typeof player.avatar === 'string' ? player.avatar : '🌙';
+        setAvatar(avatar,player.avatar);
         identity.append(avatar, document.createTextNode(displayLogin(player)));
         const points = document.createElement('td');
         points.style.cssText = 'color:var(--gold);font-weight:bold;text-align:center;padding:10px;';

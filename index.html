@@ -13,6 +13,7 @@
     <meta name="apple-mobile-web-app-title" content="Ислам Квиз">
     <meta name="theme-color" content="#0b2b23">
     <meta name="quiz-build" content="development">
+    <meta name="quiz-version" content="1.4.3">
     <link rel="manifest" href="manifest.json">
 
     <!-- Принудительно сбрасываем кэш стилей (v=999) -->
@@ -21,7 +22,7 @@
 <body data-screen="screen-loading">
     <header class="sunrise-topbar" aria-label="Ислам Квиз">
         <div class="sunrise-bar-inner"><img src="assets/images/apple-touch-icon.png" alt="Вопросы про Ислам" class="main-logo-img" width="42" height="42" decoding="async">
-            <div class="sunrise-brand"><strong>ИСЛАМ КВИЗ</strong><small>ИГРА · ЗНАНИЕ · ВЕРА</small></div>
+            <div class="sunrise-brand"><strong id="game-brand-title">ИСЛАМ КВИЗ</strong><small>ИГРА · ЗНАНИЕ · ВЕРА</small></div>
             <span class="sunrise-emblem" aria-hidden="true"><svg class="bar-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 2.4A9.8 9.8 0 1 0 21.2 15 8.3 8.3 0 0 1 15 2.4Z"/><path d="m19 4 .8 2.4 2.5.1-2 1.5.7 2.4-2-1.4-2 1.4.7-2.4-2-1.5 2.5-.1Z"/></svg></span>
         </div>
     </header>
@@ -56,7 +57,7 @@
                     <button id="btn-menu-account" type="button" class="sunrise-account-link" aria-label="Войти или создать аккаунт">Войти <span aria-hidden="true">›</span></button>
                 </div>
             </div>
-            <p id="public-announcement" class="public-announcement" hidden></p>
+            <p id="public-announcement" class="public-announcement" role="status" aria-live="polite" hidden></p>
         </div>
         <div id="menu-logout-block" class="menu-signout-area" hidden>
             <button id="btn-account-logout" type="button" class="menu-signout-button">Выйти из аккаунта</button>
@@ -95,7 +96,21 @@
                 <label class="field-label" for="register-password">Пароль</label>
                 <input id="register-password" type="password" name="password" minlength="6" maxlength="72"
                     autocomplete="new-password" placeholder="От 6 символов" required>
-                <p class="register-hint">Логин будет показан в Зале славы. Иконку можно изменить в настройках.</p>
+                <fieldset class="register-avatar-picker"><legend>Выбери аватар</legend>
+                    <div class="register-avatar-grid" id="register-avatar-options" role="group" aria-label="Аватары">
+                        <button type="button" class="register-avatar-btn selected" data-avatar="logo" aria-label="Логотип игры" aria-pressed="true"><img src="assets/images/icon-192.png" alt=""></button>
+                        <button type="button" class="register-avatar-btn" data-avatar="🌙" aria-label="Полумесяц" aria-pressed="false">🌙</button>
+                        <button type="button" class="register-avatar-btn" data-avatar="🕌" aria-label="Мечеть" aria-pressed="false">🕌</button>
+                        <button type="button" class="register-avatar-btn" data-avatar="🕋" aria-label="Кааба" aria-pressed="false">🕋</button>
+                        <button type="button" class="register-avatar-btn" data-avatar="📖" aria-label="Книга" aria-pressed="false">📖</button>
+                        <button type="button" class="register-avatar-btn" data-avatar="📿" aria-label="Чётки" aria-pressed="false">📿</button>
+                        <button type="button" class="register-avatar-btn" data-avatar="🌟" aria-label="Звезда" aria-pressed="false">🌟</button>
+                        <button type="button" class="register-avatar-btn" id="register-avatar-random" aria-label="Случайный аватар">🎲</button>
+                    </div>
+                    <button type="button" id="register-avatar-custom" class="register-custom-avatar"><span id="register-avatar-preview" aria-hidden="true">＋</span><span>Своя картинка</span></button>
+                    <input type="file" id="register-avatar-file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Загрузить свой аватар">
+                </fieldset>
+                <p class="register-hint">Логин и выбранная иконка будут видны в Зале славы. Загружай только картинку, которой готов поделиться.</p>
                 <button id="btn-save-name" type="submit" class="btn primary account-main-action">Создать аккаунт и играть</button>
             </form>
 
@@ -113,18 +128,11 @@
         <div class="container window" style="max-height: 95vh; overflow-y: auto;">
             <div class="settings-title-row">
                 <h2><svg class="bar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3H14L15 6 18 7 21 10V14L18 17 15 18 14 21H10L9 18 6 17 3 14V10L6 7 9 6Z M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8"/></svg>Настройки</h2>
-                <a id="settings-admin-link" class="settings-admin-link" href="admin/" hidden>🛡 Админка</a>
             </div>
+            <a id="settings-admin-link" class="settings-admin-link" href="admin/index.php" hidden>
+                <span class="settings-admin-icon" aria-hidden="true">🛡</span><span><strong>Администрирование</strong><small>Панель управления игрой</small></span><span class="settings-admin-arrow" aria-hidden="true">›</span>
+            </a>
             
-            <div class="settings-block">
-                <h3>Ваш профиль</h3>
-                <div class="avatar-grid" id="settings-avatars"></div>
-                <div style="display: flex; gap: 15px; margin-top: 15px;">
-                    <input type="text" id="input-change-name" placeholder="Имя профиля (не логин)" maxlength="15" style="margin: 0;">
-                    <button id="btn-change-name" class="btn primary" style="margin: 0; padding: 10px 20px; width: auto;">Изменить</button>
-                </div>
-            </div>
-
             <div class="settings-block">
                 <h3>Время игры</h3>
                 <div class="tabs-container" id="settings-time-tabs">
@@ -147,37 +155,11 @@
                     <span>Светлая тема</span>
                     <label class="toggle-switch"><input type="checkbox" id="setting-theme"><span class="slider"></span></label>
                 </div>
-                <div class="setting-row">
-                    <span>Полный экран</span>
-                    <label class="toggle-switch"><input type="checkbox" id="setting-fullscreen"><span class="slider"></span></label>
-                </div>
-            </div>
-
-            <div class="settings-block" id="account-settings">
-                <h3>Аккаунт и перенос прогресса</h3>
-                <p id="account-profile-status" class="account-help" role="status">Проверяем профиль…</p>
-                <div id="account-bind-block" hidden>
-                    <p class="account-help">Привяжите гостевой профиль, чтобы открыть свои рекорды на другом устройстве.</p>
-                    <form id="account-bind-form" autocomplete="on">
-                        <label class="field-label" for="account-bind-username">Придумайте логин</label>
-                        <input type="text" id="account-bind-username" name="username" minlength="4" maxlength="20"
-                            pattern="[A-Za-z][A-Za-z0-9_]{3,19}" autocomplete="username" autocapitalize="none" spellcheck="false"
-                            placeholder="Например: player_2026" required>
-                        <label class="field-label" for="account-bind-password">Придумайте пароль</label>
-                        <input type="password" id="account-bind-password" name="password" minlength="6"
-                            autocomplete="new-password" placeholder="От 6 символов" required>
-                        <button class="btn primary" id="btn-account-bind" type="submit">Сохранить профиль</button>
-                    </form>
-                </div>
-                <div id="account-linked-block" hidden>
-                    <p class="account-help">Профиль защищён паролем. Рекорды хранятся на сервере.</p>
-                </div>
-                <button id="btn-settings-login" type="button" class="btn account-entry" hidden>Войти в существующий профиль</button>
             </div>
 
             <div class="settings-block" id="update-settings">
                 <h3>Обновление игры</h3>
-                <p class="update-current-version" id="update-current-version">Версия: проверяем…</p>
+                <p class="update-current-version" id="update-current-version">Версия: 1.4.3</p>
                 <p class="update-check-message" id="update-check-message" role="status" aria-live="polite">Обновления проверяются через интернет.</p>
                 <button type="button" id="btn-check-update" class="btn" style="margin: 10px 0 0;">Проверить обновления</button>
             </div>

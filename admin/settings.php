@@ -17,16 +17,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         ]);
         $_SESSION['csrf'] = bin2hex(random_bytes(24));
         $config = quizLoadConfig();
-        $success = 'Настройки сохранены на сервере';
+        $success = 'Настройки сохранены. Изменения применены на сервере';
     } catch (InvalidArgumentException $e) { $error = $e->getMessage(); }
     catch (Throwable $e) { error_log('Quiz settings save: ' . $e->getMessage()); $error = 'Ошибка сохранения настроек'; }
 }
 ?>
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Настройки — Ислам Квиз</title><link rel="stylesheet" href="admin.css?v=20261130"></head>
+<title>Настройки — Ислам Квиз</title><meta name="theme-color" content="#0b2b23"><script src="admin-ui.js?v=20261224"></script><link rel="stylesheet" href="admin.css?v=20261224"></head>
 <body><div class="shell"><?php require __DIR__.'/navigation.php'; ?>
 <main class="content"><header class="top"><div><p class="eyebrow">Параметры платформы</p><h1>Настройки игры</h1>
-<p class="muted">Все изменения сохраняются на сервере и действуют на новые игровые сессии.</p></div><span class="chip">⚙ Управление</span></header>
+<p class="muted">Настройки сохраняются на сервере. Игроки увидят обновления на главном экране и в настройках в течение 15 секунд. Начатые раунды не прерываются.</p></div><span class="chip">⚙ Управление</span></header>
 <?php if($error!==''):?><p class="alert error" role="alert"><?=adminEscape($error)?></p><?php endif;?>
 <?php if($success!==''):?><p class="alert success" role="status"><?=adminEscape($success)?></p><?php endif;?>
 <section class="panel"><h2>Основные параметры</h2>

@@ -34,7 +34,7 @@ for (const [label, engine] of engines) {
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('#screen-menu.active').waitFor({timeout:15000});
     if(errors.length)throw new Error('Fullscreen preference caused startup error: '+errors.join('; '));
-    const hidden=await page.locator('#setting-fullscreen').evaluate(node=>node.closest('.setting-row').hidden);
+    const hidden=await page.locator('#setting-fullscreen').count()===0;
     if(!hidden)throw new Error('Unsupported Fullscreen switch is exposed on Safari');
     console.log('PASS '+label+' saved fullscreen setting never breaks Safari startup');
 

@@ -6,7 +6,8 @@ ini_set('display_errors', '0');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store, private');
 header('X-Frame-Options: DENY');
-header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header('Referrer-Policy: same-origin');
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; font-src 'self' data:; style-src 'self'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 $secure = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 if (!$secure && !in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)) {
     http_response_code(403); exit('Для входа необходим HTTPS');
@@ -25,7 +26,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if ($origin === '' || strtolower((string)parse_url($origin, PHP_URL_HOST)) !== strtolower(explode(':', $_SERVER['HTTP_HOST'] ?? '')[0])) {
         http_response_code(403); exit('Недопустимый источник');
     }
-    if (!hash_equals($_SESSION['csrf'], (string)($_POST['csrf'] ?? ''))) { http_response_code(403); exit('Некорректное подтверждение'); }
+    if (!hash_equals($_SESSION['csrf'], (string)($_POST['csrf'] ?? ''))) { http_response_code(403); exit('Сессия формы устарела. Вернитесь назад, обновите страницу и повторите действие.'); }
     if (isset($_POST['logout'])) { adminEndSession(); header('Location: reset.php', true, 303); exit; }
     if (!($_SESSION['admin'] ?? false)) {
         // Per-IP login throttling persists independently of the PHP session cookie.
@@ -82,9 +83,9 @@ if ($justLoggedIn && ($_SESSION['admin'] ?? false)) {
 }
 function escapeHtml(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 ?>
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Администрирование — Ислам Квиз</title><link rel="stylesheet" href="admin.css?v=20261130"></head>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Администрирование — Ислам Квиз</title><meta name="theme-color" content="#0b2b23"><script src="admin-ui.js?v=20261224"></script><link rel="stylesheet" href="admin.css?v=20261224"></head>
 <?php if (empty($_SESSION['admin'])): ?>
-<body class="login-body"><main class="login-card"><img class="login-logo" src="../assets/images/icon-192.png" alt="Ислам Квиз" width="88" height="88"><p class="eyebrow">Ислам Квиз · управление</p><h1>Вход в админку</h1><p class="muted">Введите отдельный пароль администратора.</p>
+<body class="login-body"><main class="login-card"><button class="admin-theme-toggle login-theme" type="button" aria-label="Сменить тему" hidden>☀</button><img class="login-logo" src="../assets/images/icon-192.png" alt="Ислам Квиз" width="88" height="88"><p class="eyebrow">Ислам Квиз · управление</p><h1>Вход в админку</h1><p class="muted">Введите отдельный пароль администратора.</p>
 <?php if (isset($_GET['password_changed'])): ?><p class="alert success" role="status">Войдите с действующим паролем администратора.</p><?php endif; ?>
 <?php if ($error !== ''): ?><p class="alert error" role="alert"><?=escapeHtml($error)?></p><?php endif; ?>
 <form method="post"><input type="hidden" name="csrf" value="<?=escapeHtml($_SESSION['csrf'])?>"><label for="password">Пароль администратора</label><input type="password" id="password" name="password" autocomplete="current-password" required><button type="submit">Войти</button></form><a class="admin-back" href="../index.html">← Вернуться в игру</a></main></body>
