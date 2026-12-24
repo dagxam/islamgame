@@ -4,7 +4,6 @@ import { startGame } from './game.js';
 
 const byId = id => document.getElementById(id);
 let autoPlayAfterLogin = false;
-let selectedAvatar = '🌙';
 
 // Do not expose account existence via a public username lookup.
 // The player chooses between Login and Create account on one screen.
@@ -15,16 +14,16 @@ function selectAccountTab(mode, focus = false) {
   if (!loginForm || !registerForm) return;
   loginForm.hidden = create;
   registerForm.hidden = !create;
-  byId('account-guest-section').hidden = create;
+  byId('account-guest-section').hidden = false;
   byId('account-tab-login').classList.toggle('is-active', !create);
   byId('account-tab-create').classList.toggle('is-active', create);
   byId('account-tab-login').setAttribute('aria-selected', String(!create));
   byId('account-tab-create').setAttribute('aria-selected', String(create));
   byId('account-entry-title').textContent = create ? 'Создать аккаунт' : 'Начать игру';
   byId('account-entry-description').textContent = create
-    ? 'Выбери имя и иконку, придумай логин и пароль — и начинай играть.'
+    ? 'Придумай логин и пароль. Сохраняй результаты на всех устройствах.'
     : 'Войди в свой аккаунт, чтобы продолжить игру и сохранить рейтинг.';
-  if (focus) (create ? byId('input-name') : byId('account-login-username'))?.focus();
+  if (focus) (create ? byId('register-username') : byId('account-login-username'))?.focus();
 }
 
 function showLogin(autoPlay = false) {
@@ -33,12 +32,6 @@ function showLogin(autoPlay = false) {
   if (username && !username.value) {
     try { username.value = localStorage.getItem('quiz_account_username') || ''; } catch {}
   }
-  const nickname = byId('input-name');
-  if (nickname && !nickname.value) {
-    try { nickname.value = localStorage.getItem('quiz_playerName') || ''; } catch {}
-  }
-  const icon = (() => { try { return localStorage.getItem('quiz_playerAvatar') || '🌙'; } catch { return '🌙'; } })();
-  pickAvatar(icon);
   byId('btn-account-login').textContent = autoPlay ? 'Войти и играть' : 'Войти';
   byId('account-login-password').value = '';
   byId('register-password').value = '';
@@ -46,24 +39,12 @@ function showLogin(autoPlay = false) {
   showScreen('screen-login');
 }
 
-function pickAvatar(icon) {
-  if (![...byId('register-avatars').querySelectorAll('.avatar-item')].some(x => x.dataset.avatar === icon)) {
-    icon = '🌙';
-  }
-  selectedAvatar = icon;
-  byId('register-avatars').querySelectorAll('.avatar-item').forEach(button => {
-    const chosen = button.dataset.avatar === icon;
-    button.classList.toggle('selected', chosen);
-    button.setAttribute('aria-pressed', String(chosen));
-  });
-}
-
 function renderAccount(profile) {
   const linked = !!profile?.linked;
   const guest = !!profile && !linked;
   const status = byId('account-profile-status');
   if (status) status.textContent = linked
-    ? 'Профиль: '+profile.name+' · логин: '+profile.username
+    ? 'Логин: '+profile.username
     : guest ? 'Гостевой профиль: '+profile.name+' (в рейтинге не участвует)'
     : 'Играй как гость или создай аккаунт для участия в Зале славы.';
   byId('account-bind-block').hidden = !guest;
@@ -75,9 +56,10 @@ function renderAccount(profile) {
   byId('btn-settings-login').hidden = linked;
   const badge = byId('menu-profile-label');
   if (badge) {
-    badge.hidden = !profile;
-    badge.textContent = linked ? profile.avatar+' '+profile.name+' · профиль сохранён'
-                               : profile?.avatar+' '+profile?.name+' · гость';
+    badge.hidden = false;
+    badge.textContent = linked ? profile.avatar+' '+profile.username : 'Гость';
+    byId('menu-profile-hint').textContent = linked ? 'Рекорды сохраняются на сервере' : 'Войди, чтобы сохранять рекорды';
+    byId('btn-menu-account').hidden = linked;
   }
 }
 
@@ -123,9 +105,7 @@ export function initAccounts() {
   document.addEventListener('quiz:profile-changed', refreshAccount);
   byId('account-tab-login')?.addEventListener('click', () => selectAccountTab('login', true));
   byId('account-tab-create')?.addEventListener('click', () => selectAccountTab('create', true));
-  byId('register-avatars')?.querySelectorAll('.avatar-item').forEach(button => {
-    button.addEventListener('click', () => pickAvatar(button.dataset.avatar));
-  });
+  byId('btn-menu-account')?.addEventListener('click', () => showLogin(false));
   byId('btn-settings-login')?.addEventListener('click', () => showLogin(false));
   window.addEventListener('openSettings', refreshAccount);
   document.addEventListener('quiz:screen', event => {
@@ -139,8 +119,6 @@ export function initAccounts() {
     button.disabled = true;
     try {
       const data = {
-        name: byId('input-name').value.trim(),
-        avatar: selectedAvatar,
         username: byId('register-username').value.trim().toLowerCase(),
         password: byId('register-password').value
       };
@@ -205,7 +183,7 @@ export function initAccounts() {
       byId('account-login-password').value = '';
       saveProfile(response.profile);
       if (autoPlayAfterLogin) await startGame(response.profile.name);
-      else { showScreen('screen-menu'); showNotification('С возвращением, '+response.profile.name+'!'); }
+      else { showScreen('screen-menu'); showNotification('С возвращением, '+response.profile.username+'!'); }
     } catch (error) { showNotification(error.message); }
     finally { button.disabled = false; }
   });

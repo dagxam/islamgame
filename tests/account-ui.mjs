@@ -1,7 +1,8 @@
 import { chromium, webkit } from 'playwright';
 const root='http://127.0.0.1:8765/';
-for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
-  const browser=await type.launch();
+const engines=process.env.QUIZ_CHROMIUM_PATH ? [['chromium',chromium]] : [['webkit',webkit],['chromium',chromium]];
+for (const [tag,type] of engines) {
+  const browser=await type.launch(process.env.QUIZ_CHROMIUM_PATH ? {executablePath:process.env.QUIZ_CHROMIUM_PATH,args:['--no-sandbox']} : {});
   try {
     const ctx1=await browser.newContext({
       viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'
@@ -56,7 +57,7 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
     await page2.locator('#btn-exit-game').click();
     await page2.locator('#screen-menu.active').waitFor({timeout:10000});
     const badge=await page2.locator('#menu-profile-label').textContent();
-    if(!badge.includes(name)) throw Error(tag+' signed-in profile badge not visible');
+    if(!badge.includes(username)) throw Error(tag+' signed-in profile badge not visible');
     const profile=await page2.evaluate(async()=>{
       const res=await fetch('/api.php?action=profile',{credentials:'same-origin'});
       return res.json();
@@ -103,26 +104,23 @@ for (const [tag,type] of [['webkit',webkit],['chromium',chromium]]) {
     if(await create.locator('#screen-register').count())
       throw Error(tag+' obsolete separate register screen still exists');
     await create.locator('#account-tab-create').click();
-    if(await create.locator('#account-guest-section').isVisible())
-      throw Error(tag+' guest option must not appear in Create Account');
+    if(!await create.locator('#account-guest-section').isVisible())
+      throw Error(tag+' guest option must remain available');
     if(!await create.locator('#register-form').isVisible() ||
        await create.locator('#account-login-form').isVisible())
       throw Error(tag+' account creation tab not displayed');
-    const createdName='New'+tag;
     const createdUser='create_'+tag+'_2026';
-    await create.locator('#input-name').fill(createdName);
+    if(await create.locator('#register-form input').count()!==2 || await create.locator('#input-name,#register-avatars').count())
+      throw Error(tag+' registration must contain login and password only');
     await create.locator('#register-username').fill(createdUser);
     await create.locator('#register-password').fill('aB7!x9');
-    await create.locator('#register-avatars [data-avatar="🌟"]').click();
-    if((await create.locator('#register-avatars [data-avatar="🌟"]').getAttribute('aria-pressed'))!=='true')
-      throw Error(tag+' avatar selection did not update');
     await create.locator('#btn-save-name').click();
     await create.locator('#screen-game.active').waitFor({timeout:12000});
     const createdProfile=await create.evaluate(async()=>{
       const r=await fetch('/api.php?action=profile',{credentials:'same-origin'});
       return r.json();
     });
-    if(!createdProfile.profile.linked||createdProfile.profile.username!==createdUser || createdProfile.profile.avatar!=='🌟')
+    if(!createdProfile.profile.linked||createdProfile.profile.username!==createdUser || createdProfile.profile.avatar!=='🌙')
       throw Error(tag+' create-account did not save login');
     console.log('PASS '+tag+' Play opens login with one-step account creation');
     await createCtx.close();

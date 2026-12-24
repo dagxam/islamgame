@@ -2,8 +2,9 @@ import { chromium, webkit } from 'playwright';
 
 const ROOT = 'http://127.0.0.1:8765/';
 let failed = false;
-for (const [label, engine] of [['Safari WebKit',webkit],['Chromium',chromium]]) {
-  const browser=await engine.launch({headless:true});
+const engines=process.env.QUIZ_CHROMIUM_PATH ? [['Chromium',chromium]] : [['Safari WebKit',webkit],['Chromium',chromium]];
+for (const [label, engine] of engines) {
+  const browser=await engine.launch({headless:true,...(process.env.QUIZ_CHROMIUM_PATH ? {executablePath:process.env.QUIZ_CHROMIUM_PATH,args:['--no-sandbox']} : {})});
   try {
     const context=await browser.newContext({
       viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true,
@@ -44,13 +45,16 @@ for (const [label, engine] of [['Safari WebKit',webkit],['Chromium',chromium]]) 
       const menu=document.getElementById('screen-menu');
       menu.classList.remove('active');menu.classList.add('hidden');
       game.classList.add('active');game.classList.remove('hidden');
-      document.documentElement.style.setProperty('--quiz-safe-top','74px');
+      document.body.dataset.screen='screen-game';
+      document.getElementById('sunrise-main-nav').hidden=true;
+      document.getElementById('sunrise-game-nav').hidden=false;
+      document.documentElement.style.setProperty('--sun-top','74px');
     });
     const rect=await page.evaluate(()=>{
       const button=document.getElementById('btn-exit-game').getBoundingClientRect();
       return {top:button.top,bottom:button.bottom,viewport:innerHeight,pad:getComputedStyle(document.getElementById('screen-game')).paddingTop};
     });
-    if(rect.top<70||rect.bottom>rect.viewport)
+    if(rect.top<70||rect.bottom>rect.viewport||parseFloat(rect.pad)<74)
       throw new Error(label+' top buttons overlap simulated iPhone notch: '+JSON.stringify(rect));
     console.log('PASS '+label+' game buttons clear 74px simulated iPhone safe area');
     await context.close();

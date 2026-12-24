@@ -42,7 +42,7 @@ async function refreshGameConfig() {
         document.title = String(conf.title || 'Вопросы про Ислам');
         if (play) {
             play.disabled = !conf.enabled;
-            play.textContent = conf.enabled ? '▶ Играть' : '⏸ Игра временно приостановлена';
+            play.textContent = conf.enabled ? 'Играть' : '⏸ Игра временно приостановлена';
         }
         if (board) board.style.display = conf.leaderboardEnabled ? '' : 'none';
         if (notice) {

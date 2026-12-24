@@ -11,12 +11,13 @@ const devices = [
   ['landscape',844,390]
 ];
 mkdirSync('mobile-layout-shots',{recursive:true});
-const browser = await chromium.launch({headless:true});
+const browser = await chromium.launch({headless:true,...(process.env.QUIZ_CHROMIUM_PATH ? {executablePath:process.env.QUIZ_CHROMIUM_PATH,args:['--no-sandbox']} : {})});
 let failed = false;
 try {
   for (const [name,width,height] of devices) {
     const page = await browser.newPage({viewport:{width,height},deviceScaleFactor:1,hasTouch:true,isMobile:true});
     try {
+      await page.addInitScript(() => { localStorage.setItem('quiz_settings',JSON.stringify({theme:'dark'})); });
       await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
       try {
         await page.locator('#screen-menu.active').waitFor({timeout:20000});
@@ -38,7 +39,7 @@ try {
         theme: document.documentElement.dataset.theme,
         background: getComputedStyle(document.documentElement).getPropertyValue('--bg-dark').trim()
       }));
-      if (palette.theme !== 'light' || !palette.background.includes('#f7f2e9'))
+      if (palette.theme !== 'light' || !palette.background.includes('#f4ead6'))
         throw new Error('Light palette was not applied');
       await verifyScreen(page,name,'settings-light');
       await page.screenshot({path:`mobile-layout-shots/${name}-settings-light.png`});
@@ -48,6 +49,9 @@ try {
           s.classList.toggle('active', s.id === 'screen-game');
           s.classList.toggle('hidden', s.id !== 'screen-game');
         });
+        document.body.dataset.screen='screen-game';
+        document.getElementById('sunrise-main-nav').hidden=true;
+        document.getElementById('sunrise-game-nav').hidden=false;
         document.getElementById('ui-question-text').textContent =
           'Проверочный длинный вопрос: как должен отображаться текст на небольшом смартфоне, когда он занимает несколько строк и не помещается по высоте экрана?';
         const grid=document.getElementById('ui-answers');
@@ -66,7 +70,7 @@ try {
         const button=document.querySelector('#ui-answers .answer-btn');
         return {color:getComputedStyle(button).color,background:getComputedStyle(button).backgroundImage};
       });
-      if (!colors.background.includes('rgb(255, 253, 247)'))
+      if (!(await page.locator('#ui-answers .answer-btn').first().evaluate(el=>getComputedStyle(el).backgroundColor)).includes('rgb(255, 249, 237)'))
         throw new Error('Light answer background was not applied');
       const buttons=page.locator('#ui-answers .answer-btn');
       await buttons.last().scrollIntoViewIfNeeded();

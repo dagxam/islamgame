@@ -4,7 +4,7 @@ import { api } from './api-client.js';
 import { openInstallOffer, refreshInstallControls } from './install.js';
 
 export function getSettings() {
-    const defaults = { sound: true, music: false, theme: 'dark', fullscreen: false, timeMode: 60 };
+    const defaults = { sound: true, music: false, theme: 'light', fullscreen: false, timeMode: 60 };
     try { const value = JSON.parse(localStorage.getItem('quiz_settings')); return value && typeof value === 'object' ? { ...defaults, ...value } : defaults; } catch { return defaults; }
 }
 
@@ -103,7 +103,7 @@ export function applySettings() {
     const settings = getSettings();
     document.documentElement.setAttribute('data-theme', settings.theme);
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.setAttribute('content', settings.theme === 'light' ? '#f7f2e9' : '#070b0a');
+    if (themeMeta) themeMeta.setAttribute('content', settings.theme === 'light' ? '#12352c' : '#0c2019');
     const bgMusic = document.getElementById('sfx-bg');
     if (bgMusic) { if (settings.music) { bgMusic.volume = 0.3; bgMusic.play().catch(() => {}); } else { bgMusic.pause(); } }
     // iOS Safari / Home Screen mode can lack the Fullscreen API entirely.

@@ -667,3 +667,246 @@ html,body{min-height:100%;min-height:100dvh;}
     background: #a26d40 !important;color:#fffdf7 !important;
 }
 #screen-game .answer-btn:focus-visible {outline:2px solid var(--copper-light)!important;outline-offset:2px;}
+
+/* ─── Golden Sunrise / Золотой рассвет ────────────────────────────
+   Presentation only. Original IDs, server sessions and game rules are retained.
+   The same logo-inspired geometric traces frame both safe-area bars. */
+:root {
+  --sun-bar:#12352c;
+  --sun-bar-ink:#f7ecd5;
+  --sun-bar-muted:#bbccbb;
+  --sun-bar-accent:#d1a26b;
+  --sun-surface:#fff9ed;
+  --sun-line:#c7a778;
+  --sun-muted:#596b5a;
+  --sun-primary:#174738;
+  --sun-primary-ink:#fff1d8;
+  --sun-shadow:0 6px 24px #42321b16;
+  --sun-top:calc(68px + env(safe-area-inset-top,0px));
+  --sun-bottom:calc(78px + env(safe-area-inset-bottom,0px));
+  --sun-circuit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 344 14'%3E%3Cg fill='none' stroke='%23d1a26b' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 1H29l10 10h43l10-10h61M344 1h-29l-10 10h-43l-10-10h-61'/%3E%3Cpath opacity='.45' d='M7 12h26l7-7h29M337 12h-26l-7-7h-29'/%3E%3C/g%3E%3Cg fill='%23d1a26b'%3E%3Ccircle cx='153' cy='1.5' r='1.8'/%3E%3Ccircle cx='191' cy='1.5' r='1.8'/%3E%3Cpath d='M172 2l5 5-5 5-5-5z'/%3E%3C/g%3E%3C/svg%3E");
+}
+[data-theme="light"] {
+  --bg-dark:#f4ead6;
+  --bg-stage:radial-gradient(ellipse at 50% 18%,#fff7e8 0%,#f4ead6 56%,#e9dcc0 100%);
+  --window-bg:#fff9ed;
+  --text-color:#193e32;
+  --primary:#d6c7aa;
+  --copper:#a26935;
+  --copper-light:#8d5527;
+  --gold:#8d5527;
+  --btn-bg:linear-gradient(180deg,#fff9ed,#f8efdf);
+  --btn-bg-hover:linear-gradient(180deg,#f9efd9,#e9dbc0);
+}
+[data-theme="dark"] {
+  --sun-bar:#0c2019;--sun-bar-ink:#f8e9ca;--sun-bar-muted:#a6c1af;
+  --sun-surface:#12291f;--sun-line:#80623d;--sun-muted:#b4c6b8;
+  --sun-primary:#dfad70;--sun-primary-ink:#10291e;
+  --sun-shadow:0 6px 24px #0005;
+}
+.sunrise-topbar,.sunrise-bottombar {
+  position:fixed;left:0;right:0;z-index:25;
+  background:var(--sun-bar);color:var(--sun-bar-ink);
+  padding-inline:max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+}
+.sunrise-topbar {
+  top:0; height:var(--sun-top); padding-top:env(safe-area-inset-top,0px);
+  border-bottom:1px solid #986d40;
+  box-shadow:0 3px 14px #12352c24;
+}
+.sunrise-bottombar {
+  bottom:0; height:var(--sun-bottom);padding-top:11px;
+  padding-bottom:env(safe-area-inset-bottom,0px);border-top:1px solid #986d40;
+}
+.sunrise-topbar::after,.sunrise-bottombar::before {
+  content:"";height:12px;position:absolute;left:50%;width:min(94%,620px);transform:translateX(-50%);
+  background:var(--sun-circuit) center/100% 100% no-repeat;pointer-events:none;
+}
+.sunrise-topbar::after {bottom:-5px;}
+.sunrise-bottombar::before {top:2px;}
+.sunrise-bar-inner {
+  width:min(100%,800px);margin:auto;height:56px;display:flex;align-items:center;gap:12px;text-align:left;
+}
+.sunrise-bar-inner img {border-radius:8px;flex-shrink:0;object-fit:contain;display:block;}
+.sunrise-brand {display:grid;gap:3px;min-width:0;}
+.sunrise-brand strong {font-size:clamp(.85rem,3.8vw,1.05rem);font-weight:850;letter-spacing:.11em;}
+.sunrise-brand small {font-size:.60rem;letter-spacing:.10em;color:#d4be91;}
+.sunrise-emblem {margin-left:auto;color:#e5c494;font-size:1.75rem;}
+.sunrise-nav {
+  display:flex;align-items:stretch;justify-content:center;gap:9px;
+  width:min(100%,580px);height:61px;margin:0 auto;
+}
+.sunrise-nav[hidden],.sunrise-account-link[hidden],.sunrise-podium[hidden] {display:none!important;}
+.sunrise-nav .sunrise-nav-button {
+  flex:1 1 0;min-width:0;max-width:160px;min-height:44px;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;
+  margin:0;padding:7px 4px;color:var(--sun-bar-muted);font:650 .75rem/1.1 var(--font);
+  background:transparent;border:1px solid transparent;border-radius:12px;cursor:pointer;box-shadow:none;
+}
+.sunrise-nav .sunrise-nav-button[aria-current="page"] {
+  background:#284b3d;color:#f7d8a2;border-color:#58705a;
+}
+.sunrise-nav .sunrise-nav-button:hover,.sunrise-nav .sunrise-nav-button:focus-visible {color:#f7d8a2;background:#284b3d;}
+.sunrise-nav .sunrise-nav-button:disabled {opacity:.55;cursor:wait;}
+.bar-icon {display:block;width:25px;height:25px;flex-shrink:0;}
+.sunrise-game-nav .sunrise-nav-button {max-width:220px;color:var(--sun-bar-ink);font-size:.85rem;}
+.sunrise-game-nav #btn-skip-question {color:#f2d6a5;border-color:#58705a;background:#284b3d;}
+.sunrise-game-nav #btn-skip-question.skip-pending {opacity:.75;}
+body[data-screen="screen-loading"] .sunrise-bottombar {display:none;}
+/* Content scrolls BETWEEN the bars; native safe areas, input keyboard, long questions. */
+.screen {
+  padding-top:calc(var(--sun-top) + 18px)!important;
+  padding-bottom:calc(var(--sun-bottom) + 18px)!important;
+  padding-inline:max(14px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))!important;
+  scroll-padding-top:calc(var(--sun-top) + 16px);scroll-padding-bottom:calc(var(--sun-bottom) + 16px);
+  overscroll-behavior-y:contain;
+}
+#screen-game {padding-top:calc(var(--sun-top) + 16px)!important;max-width:850px;}
+#screen-loading {padding-bottom:18px!important;}
+#screen-menu .container {width:min(100%,440px);padding:4px 0 10px;margin:auto;}
+#screen-menu .logo-container {
+  width:min(100%,290px);margin:0 auto 15px;padding:7px;border-radius:17px;
+  background:var(--sun-surface);border:1px solid var(--sun-line);box-shadow:var(--sun-shadow);
+}
+#screen-menu .main-logo-img {width:100%;height:auto;max-height:34dvh;object-fit:contain;display:block;border-radius:9px;}
+#screen-menu .menu-compact {width:100%;max-width:390px;padding:0;gap:8px;}
+.menu-welcome {font-size:clamp(1.15rem,4.7vw,1.6rem);font-weight:800;line-height:1.2;color:var(--text-color);}
+.menu-tagline {color:var(--sun-muted);font-size:.85rem;line-height:1.45;}
+#screen-menu .menu-main-play {min-height:53px;margin:8px 0;background:var(--sun-primary);color:var(--sun-primary-ink);border:1px solid var(--sun-line);box-shadow:var(--sun-shadow);font-size:1.14rem;}
+.sunrise-profile-card {text-align:left;padding:14px 16px 10px;background:var(--sun-surface);border:1px solid var(--sun-line);border-radius:15px;box-shadow:var(--sun-shadow);}
+.sunrise-profile-card .eyebrow-intro {font-size:.69rem;color:var(--copper-light);margin:0 0 7px;}
+.sunrise-profile-row {display:flex;align-items:center;gap:8px;color:var(--copper);}
+#screen-menu .menu-profile-label {border:0;background:none;padding:0;font-size:1rem;font-weight:750;text-align:left;}
+.sunrise-profile-card .menu-tagline {margin:3px 0 9px;}
+.sunrise-account-link {appearance:none;width:100%;background:none;color:var(--text-color);text-align:left;min-height:44px;border:0;border-top:1px solid var(--sun-line);font-weight:700;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:5px}
+.sunrise-account-link span {font-size:1.5rem;color:var(--copper);}
+#screen-menu .menu-signout-area {margin-top:0;}
+.window {border:1px solid var(--sun-line);border-radius:18px;box-shadow:var(--sun-shadow);}
+.screen h2 {color:var(--text-color);}
+[data-theme="light"] .btn.primary,[data-theme="light"] #screen-login .account-main-action,
+[data-theme="light"] #screen-login .account-tab.is-active,[data-theme="light"] .tab-btn.active {
+  background:var(--sun-primary);color:var(--sun-primary-ink);border:1px solid var(--sun-line);box-shadow:none;
+}
+[data-theme="light"] .btn:not(.primary),[data-theme="light"] .answer-btn {
+  background:var(--sun-surface);border-color:var(--sun-line);color:var(--text-color);
+}
+[data-theme="light"] .tab-btn {color:var(--sun-muted);}
+[data-theme="light"] .btn.primary:hover:not(:disabled) {background:#235946;color:#fff4df;}
+[data-theme="light"] #screen-login .account-window {
+  background:var(--sun-surface);border-color:var(--sun-line);box-shadow:var(--sun-shadow);
+}
+#screen-login .account-window {width:min(100%,440px);padding:18px!important;margin:auto;}
+#screen-login .account-emblem {background:none;border:0;box-shadow:none;color:var(--copper-light);font-size:2rem;width:45px;height:45px;margin:0 auto 6px;}
+#screen-login .account-subtitle {min-height:0;}
+[data-theme="light"] #screen-login h2,[data-theme="light"] #screen-login .field-label {color:var(--text-color);}
+[data-theme="light"] #screen-login .account-tab-switch {background:#ede0c5;border-color:var(--sun-line);}
+[data-theme="light"] #screen-login .account-subtitle,[data-theme="light"] #screen-login .account-privacy-note {color:var(--sun-muted);}
+[data-theme="light"] #screen-login input {background:#fbf5e8;color:var(--text-color);border-color:var(--sun-line);}
+[data-theme="light"] #screen-login input::placeholder {color:#68776a;}
+[data-theme="light"] #screen-login .account-guest-btn {background:transparent;color:var(--text-color);border-color:var(--sun-line);}
+#screen-login .register-hint {margin:3px 0 0;color:var(--sun-muted);font-size:.78rem;}
+#screen-login #register-form,#screen-login #account-login-form {text-align:left;}
+.sunrise-stats.game-header {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 12px!important;
+  padding:0!important;background:none;box-shadow:none;border:0;flex:none;
+}
+.sunrise-stats .stat,.sunrise-stats .timer-box {
+  display:flex;min-width:0;flex-direction:column;justify-content:center;align-items:center;gap:5px;
+  padding:10px 3px;border:1px solid var(--sun-line);border-radius:13px;
+  background:var(--sun-surface);box-shadow:var(--sun-shadow);font-weight:800;font-size:clamp(1.05rem,5vw,1.4rem);
+}
+.sunrise-stats .stat-label {font-size:clamp(.60rem,2.4vw,.78rem);color:var(--sun-muted);font-weight:750;text-transform:uppercase;letter-spacing:.05em;}
+#screen-game .sunrise-stats #ui-timer {color:var(--copper-light)!important;font-variant-numeric:tabular-nums;}
+#screen-game .progress-bar {height:7px;border:0;background:var(--primary);margin:0 0 12px;}
+#screen-game #ui-progress {background:var(--sun-primary);}
+#screen-game .question-container {
+  margin:0;min-width:0;
+}
+.sunrise-question-kicker {color:var(--copper-light);font-size:.71rem;font-weight:800;letter-spacing:.12em;text-align:center;padding:11px 8px 7px;border:1px solid var(--sun-line);border-radius:15px 15px 0 0;border-bottom:0;background:var(--sun-surface);}
+#screen-game .question-container h2 {
+  background:var(--sun-surface);border:1px solid var(--sun-line);border-top:0;border-radius:0 0 15px 15px;
+  padding:9px 16px 18px;margin:0 0 14px;box-shadow:var(--sun-shadow);color:var(--text-color);
+  font-size:clamp(1.12rem,4.9vw,1.5rem);line-height:1.38;
+}
+#screen-game .answers-grid {gap:9px;}
+#screen-game .answer-btn {border:1px solid var(--sun-line);border-radius:12px;min-height:52px;padding:10px 12px;gap:10px;box-shadow:var(--sun-shadow);font-weight:650;}
+#screen-game .answer-btn .letter {display:grid;place-items:center;min-width:34px;height:34px;background:var(--primary);border-radius:8px;color:var(--copper-light);font-size:.94rem;}
+#screen-game .answer-btn.correct .letter,#screen-game .answer-btn.wrong .letter {color:#fff;background:#ffffff25;}
+#screen-game .answer-btn.correct,#screen-game .answer-btn.wrong {color:white!important;}
+#screen-game .answer-btn.answer-pending .letter {background:#ffffff20;}
+[data-theme="light"] #screen-game .answer-btn.answer-pending {background:#6c4a2d!important;color:#fffdf7!important;}
+/* ranking: podium mirrors the unchanged top three, full table remains visible */
+.sunrise-hall-icon {color:var(--copper-light);display:grid;place-items:center;margin-bottom:8px;}
+.sunrise-hall-icon .bar-icon {width:35px;height:35px;}
+.sunrise-podium {display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:15px 0 20px;text-align:center;}
+.sunrise-podium-card {flex:1 1 0;min-width:0;display:grid;gap:4px;justify-items:center;}
+.sunrise-podium-card .podium-avatar {display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--sun-surface);border:1px solid var(--sun-line);font-size:1.3rem;}
+.sunrise-podium-card .podium-rank {width:100%;display:grid;place-items:center;background:var(--primary);border-radius:10px;border:1px solid var(--sun-line);height:48px;color:var(--copper-light);font-size:1.5rem;font-weight:800;}
+.sunrise-podium-card.rank-1 .podium-rank {height:78px;background:var(--sun-primary);color:var(--sun-primary-ink);}
+.sunrise-podium-card.rank-2 .podium-rank {height:62px;}
+.sunrise-podium-card strong {width:100%;font-size:.80rem;overflow-wrap:anywhere;line-height:1.3;}
+.sunrise-podium-card small {font-size:.69rem;color:var(--sun-muted);overflow-wrap:anywhere;}
+[data-theme="light"] .table-container {background:var(--sun-surface)!important;border-color:var(--sun-line)!important;box-shadow:var(--sun-shadow);}
+[data-theme="light"] #leaderboard-table th {background:#ede0c5;color:var(--text-color)!important;}
+[data-theme="light"] #leaderboard-table tr:nth-child(even) {background:#f4ead6;}
+#leaderboard-table {table-layout:fixed;}
+#leaderboard-table th:first-child {width:22%;}
+#leaderboard-table th:last-child {width:26%;}
+#leaderboard-table td,#leaderboard-table th {padding:10px 6px!important;font-size:clamp(.72rem,3vw,.95rem);overflow-wrap:anywhere;}
+#leaderboard-table td:nth-child(2) span {font-size:1.15rem!important;margin-right:5px!important;}
+[data-theme="light"] .settings-block {background:var(--sun-surface);border-color:var(--sun-line);}
+[data-theme="light"] .settings-block h3 {color:var(--text-color);}
+[data-theme="light"] input:checked + .slider {background:var(--sun-primary);border-color:var(--sun-primary);}
+[data-theme="light"] .update-dialog .btn.primary,[data-theme="light"] .install-offer .btn.primary {background:var(--sun-primary);color:var(--sun-primary-ink);}
+.install-offer {bottom:calc(var(--sun-bottom) + 10px);}
+#notification-container {top:calc(var(--sun-top) + 8px)!important;}
+@media (max-height:690px) {
+  #screen-menu .logo-container {width:min(100%,208px);margin-bottom:8px;}
+  #screen-menu .main-logo-img {max-height:25dvh;}
+  #screen-menu .menu-compact {gap:5px;}
+  #screen-menu .menu-main-play {min-height:48px;}
+  .sunrise-profile-card {padding:10px 13px 6px;}
+  #screen-login .account-window {margin:0 auto;}
+}
+@media (orientation:landscape) and (max-height:520px) {
+  :root {--sun-top:calc(52px + env(safe-area-inset-top,0px));--sun-bottom:calc(58px + env(safe-area-inset-bottom,0px));}
+  .sunrise-bar-inner {height:44px;}
+  .sunrise-bar-inner img {width:32px;height:32px;}
+  .sunrise-nav {height:42px;}
+  .sunrise-nav .sunrise-nav-button {flex-direction:row;gap:8px;min-height:40px;}
+  #screen-menu .main-logo-img {max-height:28dvh;}
+  #screen-game .answers-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (min-width:769px) and (min-height:740px) {
+  #screen-game .answers-grid {grid-template-columns:1fr 1fr;gap:12px;}
+  #screen-menu .logo-container {width:min(100%,300px);}
+}
+
+/* Accessible errors and status messages above the content, never under fixed bars. */
+#notification-container {
+  position:fixed;left:50%;transform:translateX(-50%);z-index:1010;pointer-events:none;
+  width:min(430px,calc(100vw - 24px));display:grid;gap:6px;max-height:40dvh;overflow:hidden;
+}
+#notification-container .notification {
+  padding:12px 15px;border-radius:12px;background:var(--sun-bar);color:var(--sun-bar-ink);
+  border:1px solid var(--sun-bar-accent);font-weight:650;font-size:.88rem;
+  line-height:1.45;box-shadow:0 6px 24px #0003;transition:opacity .3s;
+}
+.screen:not(.active) {visibility:hidden;}
+
+/* Monochrome decorative glyphs avoid platform-dependent, purple/blue emoji. */
+.sunrise-emblem .bar-icon {width:27px;height:27px;}
+#screen-login .account-emblem .bar-icon {width:34px;height:34px;}
+#screen-menu .menu-main-play::before {
+  content:"";display:inline-block;width:0;height:0;margin-right:10px;
+  border-top:7px solid transparent;border-bottom:7px solid transparent;
+  border-left:11px solid currentColor;vertical-align:0;
+}
+#screen-menu .menu-main-play:disabled::before {display:none;}
+#screen-settings .settings-title-row h2 .bar-icon {display:inline-block;width:25px;height:25px;margin-right:7px;color:var(--copper-light);vertical-align:-3px;}
+#screen-login .account-back {display:none;}
+#screen-login .account-window {gap:0;}
+#screen-login .account-guest-divider {color:var(--sun-muted);}
+#screen-login .account-tab-switch {margin-bottom:12px;}
+.table-container[hidden] {display:none!important;}
+.sunrise-place {color:var(--copper-light);}

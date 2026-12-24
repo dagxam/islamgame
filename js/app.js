@@ -21,6 +21,15 @@ export function showScreen(screenId) {
             screen.classList.add('hidden');
         }
     });
+    document.body.dataset.screen = screenId;
+    document.getElementById('sunrise-main-nav').hidden = screenId === 'screen-game';
+    document.getElementById('sunrise-game-nav').hidden = screenId !== 'screen-game';
+    const currentNav = screenId === 'screen-leaderboard' ? 'btn-leaderboard'
+        : screenId === 'screen-settings' ? 'btn-settings' : 'btn-nav-home';
+    for (const button of document.querySelectorAll('#sunrise-main-nav button')) {
+        if (button.id === currentNav) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+    }
     document.dispatchEvent(new CustomEvent('quiz:screen', { detail: { id: screenId } }));
 }
 

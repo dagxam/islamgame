@@ -229,6 +229,7 @@ function finishGame(array &$state, string $id): array {
     $mode = (string)$session['duration'];
     $score = $session['score'];
     $player = $state['players'][$pid];
+    $displayName = $player['username'] ?? $player['name'];
     $answersCount = (int)($session['answered'] ?? -1);
     $correctCount = (int)($session['correct'] ?? -1);
     $wrongCount = (int)($session['wrong'] ?? -1);
@@ -239,20 +240,20 @@ function finishGame(array &$state, string $id): array {
     if (!$integrity) {
         quizQuarantine($state,$pid,$session,'Невозможное значение счёта или нарушение целостности сессии',true);
         unset($state['sessions'][$id]);
-        return ['finished'=>true,'underReview'=>true, 'name'=>$player['name'],
+        return ['finished'=>true,'underReview'=>true, 'name'=>$displayName,
             'score'=>0,'correct'=>0,'wrong'=>0,'bestScore'=>0,'timeMode'=>$session['duration']];
     }
     if (quizSuspiciousSession($session)) {
         quizQuarantine($state,$pid,$session,'Подозрительно быстрая серия правильных ответов',false);
         unset($state['sessions'][$id]);
-        return ['finished'=>true,'underReview'=>true, 'name'=>$player['name'],
+        return ['finished'=>true,'underReview'=>true, 'name'=>$displayName,
             'score'=>$score,'correct'=>$correctCount,'wrong'=>$wrongCount,
             'bestScore'=>max(0,(int)($state['leaderboard'][$pid]['records'][$mode] ?? 0)),
             'timeMode'=>$session['duration']];
     }
     // Guests may finish a round, but only password-linked accounts are ranked.
     if (!isset($state['players'][$pid]['passwordHash'])) {
-        $result = ['finished'=>true, 'name'=>$player['name'], 'score'=>$score,
+        $result = ['finished'=>true, 'name'=>$displayName, 'score'=>$score,
             'correct'=>$correctCount, 'wrong'=>$wrongCount,
             'bestScore'=>0, 'timeMode'=>$session['duration'], 'guest'=>true];
         $state['players'][$pid]['lastResult'] = [
@@ -279,7 +280,7 @@ function finishGame(array &$state, string $id): array {
     } else {
         $record['records'][$mode] = max((int)($record['records'][$mode] ?? 0), $score);
     }
-    $result = ['finished' => true, 'name' => $player['name'], 'score' => $score,
+    $result = ['finished' => true, 'name' => $displayName, 'score' => $score,
         'correct' => $session['correct'], 'wrong' => $session['wrong'],
         'bestScore' => $record['records'][$mode], 'timeMode' => $session['duration']];
     // Keep the latest completed result briefly so a lost VPN response can be
@@ -304,7 +305,7 @@ function publicLeaderboard(array $state): array {
         }
         if (!$validRecords) continue;
         $player = $state['players'][$id];
-        $output[] = ['name' => $player['name'], 'avatar' => $player['avatar'],
+        $output[] = ['name' => $player['name'], 'username' => $player['username'] ?? null, 'avatar' => $player['avatar'],
             'records' => $validRecords, 'legacyModes'=>$legacyModes,
             'games' => $entry['games'], 'lastDate' => $entry['lastDate']];
     }
@@ -448,18 +449,21 @@ if ($action === 'account_logout') {
     respond(['ok'=>true]);
 }
 if ($action === 'register' || $action === 'register_account') {
-    $name = trim((string)($input['name'] ?? ''));
-    $avatar = (string)($input['avatar'] ?? '🌙');
-    if (!preg_match('/\A[\p{L}\p{N} ._-]{1,15}\z/u', $name)) fail(422, 'Имя: 1–15 букв, цифр или символов . _ -');
-    if (!in_array($avatar, AVATARS, true)) fail(422, 'Недопустимый аватар');
     $linked = $action === 'register_account';
     $username = strtolower(trim((string)($input['username'] ?? '')));
+    // Older clients may still send a separate nickname/avatar. The new form sends
+    // only login and password; keep legacy internal nicknames bounded and unique.
+    $autoName = $linked && !array_key_exists('name', $input);
+    $name = $autoName ? substr($username,0,15) : trim((string)($input['name'] ?? ''));
+    $avatar = (string)($input['avatar'] ?? '🌙');
+    if (!$autoName && !preg_match('/\A[\p{L}\p{N} ._-]{1,15}\z/u', $name)) fail(422, 'Имя: 1–15 букв, цифр или символов . _ -');
+    if (!in_array($avatar, AVATARS, true)) fail(422, 'Недопустимый аватар');
     $password = $input['password'] ?? null;
     if ($linked && !validUsername($username)) fail(422,'Логин: 4–20 латинских букв, цифр или _');
     if ($linked && (!is_string($password) || !validPassword($password)))
         fail(422,'Пароль: минимум 6 символов, максимум 72 байта');
     if ($linked && quizReservedUsername($username)) fail(409,'Этот логин зарезервирован, выберите другой');
-    $profile = withState(static function (&$s) use ($name, $avatar, $linked, $username, $password) {
+    $profile = withState(static function (&$s) use ($name, $avatar, $linked, $username, $password, $autoName) {
         rateCheck($s, 'register', 60, 3600);
         $existingId = cookiePlayer($s);
         if ($existingId !== null) quizCheckBan($s,$existingId);
@@ -467,9 +471,23 @@ if ($action === 'register' || $action === 'register_account') {
             fail(409,'Вы уже вошли в аккаунт. Используйте настройки профиля.');
         if ($linked && quizUsernameConflict($s,$username,$existingId))
             fail(409,'Такой или похожий логин уже занят');
-        foreach ($s['players'] as $id => $player) {
-            if ($id !== $existingId && normalizeName($player['name']) === normalizeName($name)) fail(409, 'Это имя уже занято');
-        }
+        $nameTaken = static function (string $candidate) use (&$s,$existingId): bool {
+            foreach ($s['players'] as $id => $player) {
+                if ($id !== $existingId && normalizeName($player['name']) === normalizeName($candidate)) return true;
+            }
+            return false;
+        };
+        if ($autoName) {
+            if ($existingId !== null) {
+                // Preserve the guest's ID, internal name and avatar when upgrading.
+                $name = $s['players'][$existingId]['name'];
+                $avatar = $s['players'][$existingId]['avatar'];
+            } else {
+                // A legacy nickname may equal an available login. Do not block a
+                // valid login on that unrelated namespace. Generate a private alias.
+                while ($nameTaken($name)) $name = substr($username,0,6).'_'.bin2hex(random_bytes(4));
+            }
+        } elseif ($nameTaken($name)) fail(409, 'Это имя уже занято');
         if ($existingId !== null) {
             $s['players'][$existingId]['name'] = $name;
             $s['players'][$existingId]['avatar'] = $avatar;
