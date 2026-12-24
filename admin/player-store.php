@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../server/anti-cheat.php';
 require_once __DIR__ . '/../server/account-rules.php';
 require_once __DIR__ . '/../server/avatar-rules.php';
+require_once __DIR__ . '/../server/player-session.php';
 
 const PLAYER_STATE_GUARD = "<?php http_response_code(404); exit; ?>\n";
 function playerStoreDir(): string { return dirname(__DIR__) . '/data/private'; }
@@ -189,5 +190,36 @@ function playerStoreMutate(string $id, string $action, array $post): string {
         unset($player);
         playerStoreSave($state,$snapshot,$action,$id);
         return $message;
+    });
+}
+
+/** Only called by the authenticated, CSRF-protected admin owner form. */
+function playerStoreCreateOwner(string $password,string $avatar): array {
+    if (!playerStorePassword($password)) throw new InvalidArgumentException('Пароль игры: от 6 символов, максимум 72 байта');
+    if (!quizValidAvatar($avatar)) throw new InvalidArgumentException('Выберите допустимый аватар');
+    return playerStoreLocked(static function(array $state) use($password,$avatar) {
+        if (quizUsernameConflict($state,'dagxam')) throw new InvalidArgumentException('Аккаунт dagxam или похожий логин уже существует. Используйте управление игроками.');
+        $id=cookiePlayer($state);
+        if ($id!==null&&quizActiveBan($state,$id)) throw new InvalidArgumentException('Текущий профиль заблокирован.');
+        // Upgrade only the guest proved by its current browser cookie. Never overwrite another linked account.
+        $guest=$id!==null&&!isset($state['players'][$id]['passwordHash']);
+        if (!$guest) $id=bin2hex(random_bytes(12));
+        $file=playerStoreDir().'/state.php';
+        $snapshot=is_file($file)?file_get_contents($file):PLAYER_STATE_GUARD.json_encode($state,JSON_THROW_ON_ERROR);
+        if (!is_string($snapshot)||!str_starts_with($snapshot,PLAYER_STATE_GUARD)) throw new RuntimeException('Хранилище недоступно');
+        if (!$guest) {
+            $name='dagxam';
+            foreach ($state['players'] as $player) if (strcasecmp((string)($player['name']??''),$name)===0) {
+                $name='dagxam_'.bin2hex(random_bytes(3));break;
+            }
+            $state['players'][$id]=['name'=>$name,'avatar'=>$avatar];
+        }
+        $player=&$state['players'][$id];
+        $player['avatar']=$avatar;$player['username']='dagxam';
+        $player['passwordHash']=password_hash($password,PASSWORD_DEFAULT);
+        $player['secretHash']=null;unset($player['devices']);
+        $secret=mintDeviceSecret($player);unset($player);
+        playerStoreSave($state,$snapshot,'create_owner',$id);
+        return [$id,$secret];
     });
 }

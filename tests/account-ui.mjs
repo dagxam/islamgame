@@ -31,6 +31,15 @@ for (const [tag,type] of engines) {
     await page1.locator('#menu-logout-block').waitFor({state:'visible',timeout:10000});
     if(!(await page1.locator('#menu-profile-label').textContent()).includes(username))
       throw Error(tag+' upgraded guest profile missing');
+    const remembered=(await ctx1.cookies(root)).find(c=>c.name==='islamquiz_player_v2');
+    if(!remembered||!remembered.httpOnly||remembered.sameSite!=='Strict'||remembered.expires<Date.now()/1000+170*86400)
+      throw Error(tag+' registration session is not persistent and protected');
+    const restored=await browser.newContext({storageState:await ctx1.storageState(),viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+    const reopened=await restored.newPage();await reopened.goto(root);
+    await reopened.locator('#menu-logout-block').waitFor({state:'visible'});
+    if(!(await reopened.locator('#menu-profile-label').textContent()).includes(username))throw Error(tag+' restored registration lost the account');
+    await reopened.locator('#btn-play').click();await reopened.locator('#screen-game.active').waitFor({timeout:10000});
+    await reopened.locator('#btn-exit-game').click();await restored.close();
     console.log('PASS '+tag+' guest upgrade at registration preserves identity and chooses avatar');
 
     const ctx2=await browser.newContext({
@@ -65,6 +74,13 @@ for (const [tag,type] of engines) {
     });
     if(profile.profile.name!==name||profile.profile.username!==username||profile.profile.avatar!=='📖')
       throw Error(tag+' cross-device profile differs: '+JSON.stringify(profile));
+    const loginCookie=(await ctx2.cookies(root)).find(c=>c.name==='islamquiz_player_v2');
+    if(!loginCookie||!loginCookie.httpOnly||loginCookie.expires<Date.now()/1000+170*86400)throw Error(tag+' login cookie not persistent');
+    const loginRestored=await browser.newContext({storageState:await ctx2.storageState(),viewport:{width:320,height:650},serviceWorkers:'block'});
+    const loginReload=await loginRestored.newPage();await loginReload.goto(root);
+    await loginReload.locator('#menu-logout-block').waitFor({state:'visible'});
+    if(!(await loginReload.locator('#menu-profile-label').textContent()).includes(username))throw Error(tag+' restored login lost profile');
+    await loginRestored.close();
     console.log('PASS '+tag+' login second device with preserved name');
 
     await page2.locator('#menu-logout-block').waitFor({state:'visible',timeout:10000});
