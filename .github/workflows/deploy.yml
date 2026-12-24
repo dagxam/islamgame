@@ -347,7 +347,16 @@ jobs:
           set -euo pipefail
           curl --fail --silent --show-error --max-time 30 "https://game.khaib.ru/admin/reset.php" -o "$RUNNER_TEMP/admin-login.html"
           grep -q "id=\"password\"" "$RUNNER_TEMP/admin-login.html"
-          grep -q "admin.css?v=20261130" "$RUNNER_TEMP/admin-login.html"
+          # Check the versioned admin assets from the same source revision, not a stale literal.
+          admin_css=$(grep -oE 'admin\.css\?v=[0-9]+' admin/reset.php | head -n1)
+          admin_js=$(grep -oE 'admin-ui\.js\?v=[0-9]+' admin/reset.php | head -n1)
+          test -n "$admin_css" && test -n "$admin_js"
+          grep -Fq "$admin_css" "$RUNNER_TEMP/admin-login.html"
+          grep -Fq "$admin_js" "$RUNNER_TEMP/admin-login.html"
+          curl --fail --silent --show-error --max-time 30 "https://game.khaib.ru/admin/$admin_css" -o "$RUNNER_TEMP/live-admin.css"
+          curl --fail --silent --show-error --max-time 30 "https://game.khaib.ru/admin/$admin_js" -o "$RUNNER_TEMP/live-admin.js"
+          cmp admin/admin.css "$RUNNER_TEMP/live-admin.css"
+          cmp admin/admin-ui.js "$RUNNER_TEMP/live-admin.js"
           code=$(curl -sS --max-time 30 -o /dev/null -w "%{http_code}" "https://game.khaib.ru/admin/password.php")
           [[ "$code" == 302 || "$code" == 303 ]]
           curl --fail --silent --show-error --max-time 30 "https://game.khaib.ru/api.php?action=config" -o "$RUNNER_TEMP/live-config.json"
@@ -381,6 +390,7 @@ jobs:
           import json,sys,os
           with open(sys.argv[1]) as f: obj=json.load(f)
           assert obj.get('build') == os.environ['GITHUB_SHA'][:12], 'Live update version not published'
+          assert obj.get('version') == json.load(open('mobile/package.json'))['version'], 'Live numeric version not published'
           print('PASS web release marker:',obj['build'])
           PY
 
