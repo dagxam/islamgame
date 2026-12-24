@@ -9,9 +9,22 @@
     "cleartext": false
   },
   "android": {
-    "allowMixedContent": false
+    "allowMixedContent": false,
+    "backgroundColor": "#0b2b23"
   },
   "ios": {
-    "contentInset": "automatic"
+    "contentInset": "never",
+    "backgroundColor": "#0b2b23",
+    "scrollEnabled": false
+  },
+  "backgroundColor": "#0b2b23",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK",
+      "hidden": false,
+      "animation": "NONE"
+    }
   }
 }
