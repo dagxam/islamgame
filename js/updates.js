@@ -4,7 +4,7 @@
  */
 const versionMeta = document.querySelector('meta[name="quiz-build"]');
 const installedBuild = versionMeta?.content ?? 'development';
-const installedVersion = document.querySelector('meta[name="quiz-version"]')?.content ?? '1.4.3';
+const installedVersion = document.querySelector('meta[name="quiz-version"]')?.content ?? '1.4.4';
 const validBuild = /^[a-f0-9]{12}$/.test(installedBuild);
 const VERSION_URL = './version.json';
 const CHECK_INTERVAL_MS = 30 * 1000;

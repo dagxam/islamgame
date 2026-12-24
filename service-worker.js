@@ -13,6 +13,8 @@ const CORE = [
   './js/updates.js',
   './js/accounts.js',
   './js/avatars.js',
+  './js/install.js',
+  './js/bootstrap.js?v=1300',
   './js/bootstrap.js?v=bootstrap-version-placeholder',
   './assets/images/main-logo.webp',
   './assets/images/icon-192.png',

@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   reconnect:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
       QUIZ_TEST_LOCAL_ONLY: '1'
