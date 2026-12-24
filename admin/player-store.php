@@ -3,6 +3,7 @@ declare(strict_types=1);
 /** Protected state access shared by the admin player manager. */
 require_once __DIR__ . '/../server/anti-cheat.php';
 require_once __DIR__ . '/../server/account-rules.php';
+require_once __DIR__ . '/../server/avatar-rules.php';
 
 const PLAYER_STATE_GUARD = "<?php http_response_code(404); exit; ?>\n";
 function playerStoreDir(): string { return dirname(__DIR__) . '/data/private'; }
@@ -70,7 +71,7 @@ function playerStoreMutate(string $id, string $action, array $post): string {
                 $username=strtolower(trim((string)($post['username']??'')));
                 if (!preg_match('/\A[\p{L}\p{N} ._-]{1,15}\z/u',$name))
                     throw new InvalidArgumentException('Имя: от 1 до 15 букв, цифр, пробелов или . _ -');
-                if (!in_array($avatar,['🌙','🕌','🕋','📖','📿','🌟'],true))
+                if (!quizValidAvatar($avatar))
                     throw new InvalidArgumentException('Выберите допустимый значок');
                 if (isset($player['passwordHash']) && !playerStoreUsername($username))
                     throw new InvalidArgumentException('Нужен корректный логин: 4–20 латинских символов');

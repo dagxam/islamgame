@@ -37,7 +37,7 @@ $page=min($page,$maxPages);
 $rows=array_slice($rows,($page-1)*$pageSize,$pageSize);
 ?>
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Игроки и рейтинг — Ислам Квиз</title><link rel="stylesheet" href="admin.css?v=20261130"></head><body>
+<title>Игроки и рейтинг — Ислам Квиз</title><meta name="theme-color" content="#0b2b23"><script src="admin-ui.js?v=20261224"></script><link rel="stylesheet" href="admin.css?v=20261224"></head><body>
 <div class="shell"><?php require __DIR__.'/navigation.php'; ?>
 <main class="content"><header class="top"><div><p class="eyebrow">Система управления</p><h1>Игроки и рейтинг</h1>
 <p class="muted">Профили, блокировки, смена пароля и ручная корректировка рекордов.</p></div><span class="chip"><?=count($state['players'])?> игроков</span></header>
@@ -52,7 +52,7 @@ $rows=array_slice($rows,($page-1)*$pageSize,$pageSize);
 <div class="table-wrap"><table class="list-table players-table"><thead><tr>
 <th>Игрок</th><th>Аккаунт</th><th>Рекорды</th><th>Статус</th><th>Управление</th></tr></thead><tbody>
 <?php foreach ($rows as $p): ?>
-<tr><td><span class="player-avatar"><?=adminEscape($p['avatar'])?></span><strong><?=adminEscape($p['name'])?></strong>
+<tr><td><span class="player-avatar"><?=quizAdminAvatar($p['avatar'])?></span><strong><?=adminEscape($p['name'])?></strong>
 <small class="subtext"><?=adminEscape(substr($p['id'],0,8))?></small></td>
 <td data-label="Аккаунт"><?php if($p['linked']):?><span class="status">Аккаунт</span><small class="subtext"><?=adminEscape($p['username'])?></small>
 <?php else:?><span class="status review">Гость</span><small class="subtext">В Зал славы не попадает</small><?php endif;?></td>

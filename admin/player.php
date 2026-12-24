@@ -26,12 +26,12 @@ $entry=$state['leaderboard'][$id]??['records'=>[],'games'=>0];
 $ban=quizActiveBan($state,$id);$review=$state['reviews'][$id]??null;
 ?>
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title><?=adminEscape((string)$p['name'])?> — Управление игроком</title><link rel="stylesheet" href="admin.css?v=20261130"></head><body>
+<title><?=adminEscape((string)$p['name'])?> — Управление игроком</title><meta name="theme-color" content="#0b2b23"><script src="admin-ui.js?v=20261224"></script><link rel="stylesheet" href="admin.css?v=20261224"></head><body>
 <div class="shell"><?php require __DIR__.'/navigation.php'; ?>
 <main class="content">
 <a class="admin-back" href="players.php">← Все игроки</a>
 <header class="top"><div><p class="eyebrow">Карточка игрока</p>
-<h1><?=adminEscape((string)$p['avatar'].' '.$p['name'])?></h1>
+<h1><?=quizAdminAvatar((string)$p['avatar'])?> <?=adminEscape((string)$p['name'])?></h1>
 <p class="muted">ID: <?=adminEscape($id)?> · <?=$linked?'Аккаунт':'Гостевой профиль'?></p></div>
 <span class="chip"><?=($ban?'Заблокирован':($review?'На проверке':'Активен'))?></span></header>
 <?php if($error):?><p class="alert error" role="alert"><?=adminEscape($error)?></p><?php endif;?>
@@ -43,7 +43,7 @@ $ban=quizActiveBan($state,$id);$review=$state['reviews'][$id]??null;
 <input type="hidden" name="action" value="profile">
 <label for="pname">Имя</label><input id="pname" type="text" name="name" maxlength="15" required value="<?=adminEscape((string)$p['name'])?>">
 <label for="pavatar">Значок</label><select id="pavatar" name="avatar">
-<?php foreach(['🌙','🕌','🕋','📖','📿','🌟'] as $av):?><option value="<?=adminEscape($av)?>" <?=$av===$p['avatar']?'selected':''?>><?=adminEscape($av)?></option><?php endforeach;?></select>
+<?php $avatars=['logo','🌙','🕌','🕋','📖','📿','🌟'];if(!in_array($p['avatar'],$avatars,true)&&quizValidAvatar((string)$p['avatar']))$avatars[]=$p['avatar'];foreach($avatars as $av):?><option value="<?=adminEscape($av)?>" <?=$av===$p['avatar']?'selected':''?>><?=adminEscape($av==='logo'?'Логотип игры':(str_starts_with($av,'data:')?'Своя картинка':$av))?></option><?php endforeach;?></select>
 <label for="pusername">Логин</label><input id="pusername" type="text" name="username"
 value="<?=adminEscape((string)($p['username']??''))?>" <?=$linked?'required':'readonly'?> pattern="[a-z][a-z0-9_]{3,19}" maxlength="20" placeholder="<?=$linked?'Логин аккаунта':'Гость без логина'?>">
 <p class="muted small-note"><?=$linked?'Логин можно изменить, пароль останется прежним.':'Гостю можно создать аккаунт через раздел смены пароля.'?></p>

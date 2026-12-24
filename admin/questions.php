@@ -20,7 +20,7 @@ try { $custom = quizCustomQuestions(); }
 catch (Throwable $e) { http_response_code(503); exit('Хранилище вопросов временно недоступно'); }
 ?>
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Вопросы — Ислам Квиз</title><link rel="stylesheet" href="admin.css?v=20261130"></head>
+<title>Вопросы — Ислам Квиз</title><meta name="theme-color" content="#0b2b23"><script src="admin-ui.js?v=20261224"></script><link rel="stylesheet" href="admin.css?v=20261224"></head>
 <body><div class="shell"><?php require __DIR__.'/navigation.php'; ?>
 <main class="content"><header class="top"><div><p class="eyebrow">Банк знаний</p><h1>Управление вопросами</h1><p class="muted">Добавление вопросов без публикации правильных ответов в браузере.</p></div><span class="chip"><?=count($custom)?> добавлено</span></header>
 <?php if ($error!==''): ?><p class="alert error" role="alert"><?=adminEscape($error)?></p><?php endif; ?>
