@@ -83,3 +83,6 @@ try {
   console.log('PASS real browser: logo, safe-area bars, login/password only, 20-char login, guest option, skip, server score/ranking login, theme and navigation');
   await ctx.close();
 } finally { await browser.close(); }
+
+// The v1.4.2 premium shell is checked in both CI browser engines.
+await import("./premium-layout.mjs");
