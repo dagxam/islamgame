@@ -4,6 +4,7 @@ require_once __DIR__ . '/server/game-config.php';
 require_once __DIR__ . '/server/anti-cheat.php';
 require_once __DIR__ . '/server/question-bank.php';
 require_once __DIR__ . '/server/account-rules.php';
+require_once __DIR__ . '/server/avatar-rules.php';
 
 // Server-authoritative quiz API. Public clients cannot submit scores or edit rankings.
 ini_set('display_errors', '0');
@@ -15,7 +16,6 @@ header('Referrer-Policy: same-origin');
 const STATE_DIR = __DIR__ . '/data/private';
 const COOKIE_NAME = 'islamquiz_player_v2';
 const STATE_GUARD = "<?php http_response_code(404); exit; ?>\n";
-const AVATARS = ['🌙', '🕌', '🕋', '📖', '📿', '🌟'];
 
 function fail(int $status, string $message): never {
     http_response_code($status);
@@ -356,7 +356,7 @@ if ($action === 'account_profile') {
     $avatar=(string)($input['avatar']??'🌙');
     if (!preg_match('/\A[\p{L}\p{N} ._-]{1,15}\z/u',$name))
         fail(422,'Имя: 1–15 букв, цифр или символов . _ -');
-    if (!in_array($avatar,AVATARS,true)) fail(422,'Недопустимый значок');
+    if (!quizValidAvatar($avatar)) fail(422,'Недопустимый значок');
     $profile=withState(static function (&$state) use($name,$avatar) {
         $id=requirePlayer($state);
         quizCheckBan($state,$id);
@@ -454,16 +454,17 @@ if ($action === 'register' || $action === 'register_account') {
     // Older clients may still send a separate nickname/avatar. The new form sends
     // only login and password; keep legacy internal nicknames bounded and unique.
     $autoName = $linked && !array_key_exists('name', $input);
+    $avatarChosen = $linked && array_key_exists('avatar', $input);
     $name = $autoName ? substr($username,0,15) : trim((string)($input['name'] ?? ''));
     $avatar = (string)($input['avatar'] ?? '🌙');
     if (!$autoName && !preg_match('/\A[\p{L}\p{N} ._-]{1,15}\z/u', $name)) fail(422, 'Имя: 1–15 букв, цифр или символов . _ -');
-    if (!in_array($avatar, AVATARS, true)) fail(422, 'Недопустимый аватар');
+    if (!quizValidAvatar($avatar)) fail(422, 'Недопустимый аватар');
     $password = $input['password'] ?? null;
     if ($linked && !validUsername($username)) fail(422,'Логин: 4–20 латинских букв, цифр или _');
     if ($linked && (!is_string($password) || !validPassword($password)))
         fail(422,'Пароль: минимум 6 символов, максимум 72 байта');
     if ($linked && quizReservedUsername($username)) fail(409,'Этот логин зарезервирован, выберите другой');
-    $profile = withState(static function (&$s) use ($name, $avatar, $linked, $username, $password, $autoName) {
+    $profile = withState(static function (&$s) use ($name, $avatar, $linked, $username, $password, $autoName, $avatarChosen) {
         rateCheck($s, 'register', 60, 3600);
         $existingId = cookiePlayer($s);
         if ($existingId !== null) quizCheckBan($s,$existingId);
@@ -481,7 +482,7 @@ if ($action === 'register' || $action === 'register_account') {
             if ($existingId !== null) {
                 // Preserve the guest's ID, internal name and avatar when upgrading.
                 $name = $s['players'][$existingId]['name'];
-                $avatar = $s['players'][$existingId]['avatar'];
+                if (!$avatarChosen) $avatar = $s['players'][$existingId]['avatar'];
             } else {
                 // A legacy nickname may equal an available login. Do not block a
                 // valid login on that unrelated namespace. Generate a private alias.
