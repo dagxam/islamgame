@@ -103,7 +103,7 @@ export function applySettings() {
     const settings = getSettings();
     document.documentElement.setAttribute('data-theme', settings.theme);
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.setAttribute('content', settings.theme === 'light' ? '#12352c' : '#0c2019');
+    if (themeMeta) themeMeta.setAttribute('content', '#0b2b23');
     const bgMusic = document.getElementById('sfx-bg');
     if (bgMusic) { if (settings.music) { bgMusic.volume = 0.3; bgMusic.play().catch(() => {}); } else { bgMusic.pause(); } }
     // iOS Safari / Home Screen mode can lack the Fullscreen API entirely.
