@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Never touches production: isolated account migration/sync integration tests."""
-import http.cookiejar,json,os,time,urllib.request,urllib.error
+import http.cookiejar,json,os,time,urllib.request,urllib.error,hashlib,fcntl
 from pathlib import Path
 assert os.environ.get("QUIZ_TEST_LOCAL_ONLY")=="1"
 ROOT="http://127.0.0.1:8765"
@@ -142,4 +142,34 @@ ok(s==200 and p["profile"]["name"]=="sunrise_registe" and p["profile"]["avatar"]
 s,board=send(a,"leaderboard")
 ok(s==200 and any(row["username"]==username and row["name"]=="AccountRenamed" for row in board),"Historical record does not expose its login for display")
 print("PASS login-only registration, long logins, legacy identity preservation, public login, duplicate/reserved protection")
+# Persistent device credentials renew on activity after a day and expire
+# server-side after 180 idle days. Age only a synthetic fixture on the local server.
+remember=new_device()
+s,p=send(remember,"register_account",{"username":"persistent_cookie_01","password":"Ab7!cd"})
+ok(s==200 and set(p)=={"profile"},"Registration must not return device secrets")
+jar=next(h.cookiejar for h in remember.handlers if isinstance(h,urllib.request.HTTPCookieProcessor))
+token=next(c for c in jar if c.name=="islamquiz_player_v2")
+ok(token.expires>time.time()+170*86400,"Remembered login cookie is not persistent")
+pid,secret=token.value.split(".");digest=hashlib.sha256(secret.encode()).hexdigest()
+state_path=Path("data/private/state.php");guard="<?php http_response_code(404); exit; ?>\n"
+def age_session(days):
+    with open(state_path.with_name("state.lock"),"a+") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        raw=state_path.read_text();ok(raw.startswith(guard),"Invalid isolated state")
+        state=json.loads(raw[len(guard):])
+        state["players"][pid]["devices"][digest]=int(time.time())-days*86400
+        tmp=state_path.with_name("state-test-tmp")
+        tmp.write_text(guard+json.dumps(state,ensure_ascii=False));os.chmod(tmp,0o600);os.replace(tmp,state_path)
+        fcntl.flock(lock,fcntl.LOCK_UN)
+age_session(2)
+s,p=send(remember,"profile")
+ok(s==200 and p["profile"]["username"]=="persistent_cookie_01","Active device could not renew")
+updated=json.loads(state_path.read_text()[len(guard):])
+ok(updated["players"][pid]["devices"][digest]>time.time()-60,"Renewal did not refresh verified device")
+age_session(181)
+s,p=send(remember,"profile")
+ok(s==200 and p["profile"] is None,"Expired device credential remained valid")
+s,p=send(remember,"account_login",{"username":"persistent_cookie_01","password":"Ab7!cd"})
+ok(s==200 and p["profile"]["linked"] and "device" not in p,"Password login failed or returned secret")
+print("PASS persistent session, rolling renewal, server-side expiration and password re-entry")
 print("ALL account sync tests passed")
