@@ -22,15 +22,16 @@ for (const [tag,type] of engines) {
       return {status:r.status,payload:await r.json()};
     },{name,avatar:'🌙'});
     if(register.status!==200)throw Error(tag+' register '+JSON.stringify(register));
-    await page1.locator('#btn-settings').click();
-    await page1.locator('#account-bind-block').waitFor({state:'visible',timeout:10000});
-    await page1.locator('#account-bind-username').fill(username);
-    await page1.locator('#account-bind-password').fill(password);
-    await page1.locator('#btn-account-bind').click();
-    await page1.locator('#account-linked-block').waitFor({state:'visible',timeout:10000});
-    if(!(await page1.locator('#account-profile-status').textContent()).includes(username))
-      throw Error(tag+' bound profile name missing');
-    console.log('PASS '+tag+' bind guest profile from settings');
+    await page1.locator('#btn-menu-account').click();
+    await page1.locator('#account-tab-create').click();
+    await page1.locator('#register-username').fill(username);
+    await page1.locator('#register-password').fill(password);
+    await page1.locator('#register-avatar-options [data-avatar="📖"]').click();
+    await page1.locator('#btn-save-name').click();
+    await page1.locator('#menu-logout-block').waitFor({state:'visible',timeout:10000});
+    if(!(await page1.locator('#menu-profile-label').textContent()).includes(username))
+      throw Error(tag+' upgraded guest profile missing');
+    console.log('PASS '+tag+' guest upgrade at registration preserves identity and chooses avatar');
 
     const ctx2=await browser.newContext({
       viewport:{width:320,height:650},isMobile:true,hasTouch:true,serviceWorkers:'block'
@@ -62,16 +63,16 @@ for (const [tag,type] of engines) {
       const res=await fetch('/api.php?action=profile',{credentials:'same-origin'});
       return res.json();
     });
-    if(profile.profile.name!==name||profile.profile.username!==username)
+    if(profile.profile.name!==name||profile.profile.username!==username||profile.profile.avatar!=='📖')
       throw Error(tag+' cross-device profile differs: '+JSON.stringify(profile));
     console.log('PASS '+tag+' login second device with preserved name');
 
     await page2.locator('#menu-logout-block').waitFor({state:'visible',timeout:10000});
     await page2.locator('#btn-settings').click();
-    await page2.locator('#account-linked-block').waitFor({state:'visible',timeout:10000});
+    await page2.locator('#screen-settings.active').waitFor();
     if(await page2.locator('#settings-admin-link').isVisible())
       throw Error(tag+' admin shortcut leaked to regular account');
-    if(await page2.locator('#account-linked-block #btn-account-logout').count())
+    if(await page2.locator('#account-settings,#setting-fullscreen,#input-change-name,#settings-avatars').count())
       throw Error(tag+' old settings logout button still exists');
     await page2.locator('#screen-settings .btn-back').click();
     await page2.locator('#screen-menu.active').waitFor();
@@ -110,7 +111,7 @@ for (const [tag,type] of engines) {
        await create.locator('#account-login-form').isVisible())
       throw Error(tag+' account creation tab not displayed');
     const createdUser='create_'+tag+'_2026';
-    if(await create.locator('#register-form input').count()!==2 || await create.locator('#input-name,#register-avatars').count())
+    if(await create.locator('#register-form input:not([type=file])').count()!==2 || await create.locator('#input-name').count() || !await create.locator('#register-avatar-options').isVisible())
       throw Error(tag+' registration must contain login and password only');
     await create.locator('#register-username').fill(createdUser);
     await create.locator('#register-password').fill('aB7!x9');
@@ -120,10 +121,26 @@ for (const [tag,type] of engines) {
       const r=await fetch('/api.php?action=profile',{credentials:'same-origin'});
       return r.json();
     });
-    if(!createdProfile.profile.linked||createdProfile.profile.username!==createdUser || createdProfile.profile.avatar!=='🌙')
+    if(!createdProfile.profile.linked||createdProfile.profile.username!==createdUser || createdProfile.profile.avatar!=='logo')
       throw Error(tag+' create-account did not save login');
     console.log('PASS '+tag+' Play opens login with one-step account creation');
     await createCtx.close();
+
+    // A selected custom image is reduced locally, validated server-side and
+    // rendered as a real image, never as a data-URL string or executable markup.
+    const pictureCtx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+    const picture=await pictureCtx.newPage();await picture.goto(root);await picture.locator('#screen-menu.active').waitFor();
+    await picture.locator('#btn-menu-account').click();await picture.locator('#account-tab-create').click();
+    const png=await picture.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#135338';x.fillRect(0,0,64,64);x.fillStyle='#d9b66f';x.fillRect(16,16,32,32);return c.toDataURL('image/png').split(',')[1]});
+    await picture.locator('#register-avatar-file').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+    await picture.locator('#register-avatar-preview img').waitFor();
+    const photoUser='photo_'+tag+'_2026';
+    await picture.locator('#register-username').fill(photoUser);await picture.locator('#register-password').fill('aB7!x9');
+    await picture.locator('#btn-save-name').click();await picture.locator('#screen-menu.active').waitFor();
+    await picture.locator('#menu-profile-label img').waitFor();
+    const avatar=await picture.evaluate(async()=>{const r=await fetch('/api.php?action=profile');return(await r.json()).profile.avatar});
+    if(!/^data:image\/jpeg;base64,/.test(avatar)||avatar.length>12000)throw Error('Custom avatar was not safely reduced');
+    await pictureCtx.close();console.log('PASS '+tag+' custom avatar is reduced, saved and displayed');
 
     // Guest sign-up must not require password and must never be publicly ranked.
     const guestCtx=await browser.newContext({

@@ -21,7 +21,7 @@ try {
   await pg.screenshot({path:'sunrise-shots/menu.png'});
   await pg.locator('#btn-play').click();await pg.locator('#screen-login.active').waitFor();
   await pg.locator('#account-tab-create').click();
-  assert.equal(await pg.locator('#register-form input').count(),2);
+  assert.equal(await pg.locator('#register-form input:not([type=file])').count(),2);
   assert(await pg.locator('#btn-play-guest').isVisible());
   const username='golden_sunrise_12345'; // exactly 20 chars
   assert.equal(username.length,20);
@@ -30,10 +30,10 @@ try {
   await pg.waitForTimeout(500);await pg.screenshot({path:'sunrise-shots/register.png'});
   const req=pg.waitForRequest(r=>r.url().includes('action=register_account'));
   await pg.locator('#btn-save-name').click();
-  assert.deepEqual(Object.keys((await req).postDataJSON()).sort(),['password','username']);
+  assert.deepEqual(Object.keys((await req).postDataJSON()).sort(),['avatar','password','username']);
   await pg.locator('#screen-game.active').waitFor();
   const profile=await pg.evaluate(async()=>await (await fetch('/api.php?action=profile')).json());
-  assert.equal(profile.profile.username,username);assert.equal(profile.profile.avatar,'🌙');assert(profile.profile.linked);
+  assert.equal(profile.profile.username,username);assert.equal(profile.profile.avatar,'logo');assert(profile.profile.linked);
   assert(await pg.locator('#sunrise-main-nav').isHidden());
   assert(await pg.locator('#btn-exit-game').isVisible());assert(await pg.locator('#btn-skip-question').isVisible());
   await pg.waitForTimeout(600);await pg.screenshot({path:'sunrise-shots/game.png'});
