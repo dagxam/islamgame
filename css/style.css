@@ -1498,3 +1498,6 @@ THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
 @media (max-width:345px){.sunrise-brand strong.brand-logo-wordmark{font-size:clamp(1.02rem,5.9vw,1.17rem);}}
 @media (max-height:450px) and (orientation:landscape){.sunrise-brand strong{font-size:1.24rem;}}
 .sunrise-brand strong span{font-family:inherit;font-weight:inherit;}
+
+#register-owner-hint{border:1px solid var(--ornament);border-radius:8px;padding:10px;color:var(--text-color);text-align:left;line-height:1.35;}
+#register-form [hidden]{display:none!important;}
